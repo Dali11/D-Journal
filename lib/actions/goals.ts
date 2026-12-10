@@ -1,6 +1,7 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { query, queryOne } from "@/lib/db";
+import { getUser } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -24,11 +25,7 @@ export async function createGoal(
     _prevState: GoalFormResult,
     formData: FormData
 ): Promise<GoalFormResult> {
-    const supabase = await createClient();
-
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) return { error: "You must be signed in to add a goal." };
 
@@ -63,28 +60,29 @@ export async function createGoal(
         return { error: "Pick a start and end date for a custom period." };
     }
 
-    const { error } = await supabase.from("goals").insert({
-        user_id: user.id,
-        account_id: accountId,
-        category: category as (typeof categories)[number],
-        metric,
-        title,
-        target_value: targetValue,
-        direction: direction as (typeof directions)[number],
-        period: period as (typeof periods)[number],
-        from_date: period === "custom" ? fromDate : null,
-        to_date: period === "custom" ? toDate : null,
-    });
-
-    if (error) return { error: error.message };
+    try {
+        // The select-from-accounts makes sure the account belongs to this user.
+        const res = await query(
+            `insert into goals
+                (user_id, account_id, category, metric, title, target_value, direction, period, from_date, to_date)
+             select $1::text, a.id, $3::text, $4::text, $5::text, $6::numeric, $7::text, $8::text, $9::date, $10::date from accounts a
+             where a.id = $2 and a.user_id = $1
+             returning id`,
+            [user.id, accountId, category, metric, title, targetValue, direction, period,
+             period === "custom" ? fromDate : null, period === "custom" ? toDate : null]
+        );
+        if (res.length === 0) return { error: "Account not found." };
+    } catch (e) {
+        return { error: e instanceof Error ? e.message : "Could not save goal." };
+    }
 
     revalidatePath("/goals");
     redirect("/goals");
 }
 
 export async function deleteGoal(goalId: string): Promise<void> {
-    const supabase = await createClient();
-    const { error } = await supabase.from("goals").delete().eq("id", goalId);
-    if (error) throw error;
+    const user = await getUser();
+    if (!user) return;
+    await query("delete from goals where id = $1 and user_id = $2", [goalId, user.id]);
     revalidatePath("/goals");
 }

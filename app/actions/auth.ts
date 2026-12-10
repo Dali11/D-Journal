@@ -1,9 +1,9 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-
 
 export type AuthResult = { error: string } | { error: null };
 
@@ -15,32 +15,14 @@ export async function signInWithPassword(
     const password = String(formData.get("password") ?? "");
     const redirectTo = String(formData.get("redirectTo") ?? "/");
 
-    const supabase = await createClient();
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-
-    if (error) return { error: error.message };
+    try {
+        await auth.api.signInEmail({ body: { email, password } });
+    } catch (e) {
+        return { error: e instanceof Error ? e.message : "Invalid email or password." };
+    }
 
     revalidatePath("/", "layout");
-    redirect(redirectTo || "/");
-}
-
-export async function signInWithMagicLink(
-    _prev: AuthResult,
-    formData: FormData
-): Promise<AuthResult> {
-    const email = String(formData.get("email") ?? "");
-    const origin = String(formData.get("origin") ?? "");
-
-    const supabase = await createClient();
-    const { error } = await supabase.auth.signInWithOtp({
-        email,
-        options: {
-            emailRedirectTo: `${origin}/auth/callback`,
-        },
-    });
-
-    if (error) return { error: error.message };
-    return { error: null };
+    redirect(redirectTo.startsWith("/") ? redirectTo : "/");
 }
 
 export async function signUp(
@@ -49,26 +31,21 @@ export async function signUp(
 ): Promise<AuthResult> {
     const email = String(formData.get("email") ?? "");
     const password = String(formData.get("password") ?? "");
-    const displayName = String(formData.get("displayName") ?? "");
-    const origin = String(formData.get("origin") ?? "");
+    const name = String(formData.get("displayName") ?? "") || (email.split("@")[0] ?? email);
 
-    const supabase = await createClient();
-    const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-            data: { display_name: displayName },
-            emailRedirectTo: `${origin}/auth/callback`,
-        },
-    });
+    try {
+        await auth.api.signUpEmail({ body: { email, password, name } });
+    } catch (e) {
+        return { error: e instanceof Error ? e.message : "Could not create account." };
+    }
 
-    if (error) return { error: error.message };
-    return { error: null };
+    // Signed in automatically (no email verification yet).
+    revalidatePath("/", "layout");
+    redirect("/");
 }
 
 export async function signOut() {
-    const supabase = await createClient();
-    await supabase.auth.signOut();
+    await auth.api.signOut({ headers: await headers() });
     revalidatePath("/", "layout");
     redirect("/login");
 }

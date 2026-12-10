@@ -1,6 +1,8 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { query, queryOne, insertRow, updateOwnedRow } from "@/lib/db";
+import { getUser } from "@/lib/session";
+import { saveUpload } from "@/lib/storage";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -36,39 +38,14 @@ function file(formData: FormData, key: string): File | null {
     return raw;
 }
 
-async function uploadScreenshot(
-    supabase: Awaited<ReturnType<typeof createClient>>,
-    userId: string,
-    picked: File | null,
-    label: string
-): Promise<{ url: string | null; error?: string }> {
-    if (!picked) return { url: null };
-
-    const ext = picked.name.split(".").pop()?.toLowerCase() || "png";
-    const safeLabel = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40) || "screenshot";
-    const path = `${userId}/${crypto.randomUUID()}-${safeLabel}.${ext}`;
-
-    const { error: uploadError } = await supabase.storage
-        .from("trade-screenshots")
-        .upload(path, picked, { contentType: picked.type || undefined, upsert: false });
-
-    if (uploadError) {
-        return { url: null, error: `${label} screenshot upload failed: ${uploadError.message}` };
-    }
-
-    const { data } = supabase.storage.from("trade-screenshots").getPublicUrl(path);
-    return { url: data.publicUrl };
-}
+const uploadScreenshot = (userId: string, picked: File | null, label: string) =>
+    picked ? saveUpload(userId, picked, label) : Promise.resolve<{ url: string | null; error?: string }>({ url: null });
 
 export async function createTrade(
     _prevState: TradeFormResult,
     formData: FormData
 ): Promise<TradeFormResult> {
-    const supabase = await createClient();
-
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) {
         return { error: "You must be signed in to log a trade." };
@@ -96,13 +73,12 @@ export async function createTrade(
     if (exitPrice === null) return { error: "Please enter an exit price." };
     if (pnl === null) return { error: "Please enter the trade P&L." };
 
-    const { data: accountRow, error: accountLookupError } = await supabase
-        .from("accounts")
-        .select("locked, status")
-        .eq("id", accountId)
-        .single();
+    const accountRow = await queryOne<{ locked: boolean; status: string }>(
+        "select locked, status from accounts where id = $1 and user_id = $2",
+        [accountId, user.id]
+    );
 
-    if (accountLookupError) return { error: "Could not find that account." };
+    if (!accountRow) return { error: "Could not find that account." };
     if (accountRow.locked) {
         return {
             error: `This account is locked (${accountRow.status}). Unlock it first if you need to log more trades against it.`,
@@ -113,8 +89,8 @@ export async function createTrade(
     const exitScreenshot = file(formData, "exitScreenshot");
 
     const [entryUpload, exitUpload] = await Promise.all([
-        uploadScreenshot(supabase, user.id, entryScreenshot, "Entry"),
-        uploadScreenshot(supabase, user.id, exitScreenshot, "Exit"),
+        uploadScreenshot(user.id, entryScreenshot, "Entry"),
+        uploadScreenshot(user.id, exitScreenshot, "Exit"),
     ]);
 
     if (entryUpload.error) return { error: entryUpload.error };
@@ -128,14 +104,14 @@ export async function createTrade(
         const extraFile = file(formData, `extraScreenshotFile_${i}`);
         if (!extraFile) continue;
         const extraLabel = str(formData, `extraScreenshotLabel_${i}`) ?? `Screenshot ${i + 1}`;
-        const uploaded = await uploadScreenshot(supabase, user.id, extraFile, extraLabel);
+        const uploaded = await uploadScreenshot(user.id, extraFile, extraLabel);
         if (uploaded.error) return { error: uploaded.error };
         if (uploaded.url) extraUploads.push({ url: uploaded.url, label: extraLabel });
     }
 
-    const { data: insertedTrade, error } = await supabase
-        .from("trades")
-        .insert({
+    let insertedTrade: { id: string };
+    try {
+        insertedTrade = await insertRow("trades", {
             user_id: user.id,
             account_id: accountId,
             date,
@@ -172,27 +148,25 @@ export async function createTrade(
             notes: str(formData, "notes"),
             entry_screenshot_url: entryUpload.url,
             exit_screenshot_url: exitUpload.url,
-        })
-        .select("id")
-        .single();
-
-    if (error) {
-        return { error: error.message };
+        });
+    } catch (e) {
+        return { error: e instanceof Error ? e.message : "Could not save trade." };
     }
 
-    if (extraUploads.length > 0 && insertedTrade) {
-        const { error: shotsError } = await supabase.from("trade_screenshots").insert(
-            extraUploads.map((u, i) => ({
-                user_id: user.id,
-                trade_id: insertedTrade.id,
-                url: u.url,
-                label: u.label,
-                position: i,
-            }))
-        );
-        // Trade already saved successfully; don't block on this, just surface it.
-        if (shotsError) {
-            return { error: `Trade saved, but extra screenshots failed to attach: ${shotsError.message}` };
+    if (extraUploads.length > 0) {
+        try {
+            for (const [i, extra] of extraUploads.entries()) {
+                await insertRow("trade_screenshots", {
+                    user_id: user.id,
+                    trade_id: insertedTrade.id,
+                    url: extra.url,
+                    label: extra.label,
+                    position: i,
+                });
+            }
+        } catch (e) {
+            // Trade already saved successfully; surface the attachment problem.
+            return { error: `Trade saved, but extra screenshots failed to attach: ${e instanceof Error ? e.message : "unknown error"}` };
         }
     }
 
@@ -205,11 +179,7 @@ export async function addTradeScreenshot(
     _prevState: ScreenshotFormResult,
     formData: FormData
 ): Promise<ScreenshotFormResult> {
-    const supabase = await createClient();
-
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) return { error: "You must be signed in to add a screenshot." };
 
@@ -220,24 +190,23 @@ export async function addTradeScreenshot(
     if (!tradeId) return { error: "Missing trade." };
     if (!picked) return { error: "Choose an image to upload." };
 
-    const uploaded = await uploadScreenshot(supabase, user.id, picked, label);
+    const uploaded = await uploadScreenshot(user.id, picked, label);
     if (uploaded.error) return { error: uploaded.error };
     if (!uploaded.url) return { error: "Upload failed." };
 
-    const { count } = await supabase
-        .from("trade_screenshots")
-        .select("id", { count: "exact", head: true })
-        .eq("trade_id", tradeId);
-
-    const { error } = await supabase.from("trade_screenshots").insert({
-        user_id: user.id,
-        trade_id: tradeId,
-        url: uploaded.url,
-        label,
-        position: count ?? 0,
-    });
-
-    if (error) return { error: error.message };
+    try {
+        const res = await query(
+            `insert into trade_screenshots (user_id, trade_id, url, label, position)
+             select $1::text, t.id, $3::text, $4::text,
+                    (select count(*)::int from trade_screenshots x where x.trade_id = t.id)
+             from trades t where t.id = $2::uuid and t.user_id = $1::text
+             returning id`,
+            [user.id, tradeId, uploaded.url, label]
+        );
+        if (res.length === 0) return { error: "Trade not found." };
+    } catch (e) {
+        return { error: e instanceof Error ? e.message : "Could not save screenshot." };
+    }
 
     revalidatePath(`/trades/${tradeId}`);
     revalidatePath("/screenshots");
@@ -245,9 +214,9 @@ export async function addTradeScreenshot(
 }
 
 export async function deleteTradeScreenshot(screenshotId: string, tradeId: string): Promise<void> {
-    const supabase = await createClient();
-    const { error } = await supabase.from("trade_screenshots").delete().eq("id", screenshotId);
-    if (error) throw error;
+    const user = await getUser();
+    if (!user) return;
+    await query("delete from trade_screenshots where id = $1 and user_id = $2", [screenshotId, user.id]);
     revalidatePath(`/trades/${tradeId}`);
     revalidatePath("/screenshots");
 }
@@ -255,11 +224,7 @@ export async function updateTrade(
     _prevState: TradeFormResult,
     formData: FormData
 ): Promise<TradeFormResult> {
-    const supabase = await createClient();
-
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) return { error: "You must be signed in to edit a trade." };
 
@@ -289,8 +254,8 @@ export async function updateTrade(
     const exitScreenshot = file(formData, "exitScreenshot");
 
     const [entryUpload, exitUpload] = await Promise.all([
-        uploadScreenshot(supabase, user.id, entryScreenshot, "Entry"),
-        uploadScreenshot(supabase, user.id, exitScreenshot, "Exit"),
+        uploadScreenshot(user.id, entryScreenshot, "Entry"),
+        uploadScreenshot(user.id, exitScreenshot, "Exit"),
     ]);
 
     if (entryUpload.error) return { error: entryUpload.error };
@@ -337,9 +302,18 @@ export async function updateTrade(
     if (entryUpload.url) updatePayload.entry_screenshot_url = entryUpload.url;
     if (exitUpload.url) updatePayload.exit_screenshot_url = exitUpload.url;
 
-    const { error } = await supabase.from("trades").update(updatePayload as never).eq("id", tradeId);
+    const ownsAccount = await queryOne(
+        "select 1 from accounts where id = $1 and user_id = $2",
+        [accountId, user.id]
+    );
+    if (!ownsAccount) return { error: "Could not find that account." };
 
-    if (error) return { error: error.message };
+    try {
+        const updated = await updateOwnedRow("trades", tradeId, user.id, updatePayload);
+        if (updated === 0) return { error: "Trade not found." };
+    } catch (e) {
+        return { error: e instanceof Error ? e.message : "Could not update trade." };
+    }
 
     revalidatePath(`/trades/${tradeId}`);
     revalidatePath("/trades");
