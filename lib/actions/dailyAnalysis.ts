@@ -1,6 +1,8 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { query } from "@/lib/db";
+import { getUser } from "@/lib/session";
+import { saveUpload } from "@/lib/storage";
 import { revalidatePath } from "next/cache";
 import type { DailyAnalysisPhase } from "@/lib/types";
 
@@ -20,37 +22,14 @@ function file(formData: FormData, key: string): File | null {
     return raw;
 }
 
-async function uploadDailyScreenshot(
-    supabase: Awaited<ReturnType<typeof createClient>>,
-    userId: string,
-    picked: File,
-    label: string
-): Promise<{ url: string | null; error?: string }> {
-    const ext = picked.name.split(".").pop()?.toLowerCase() || "png";
-    const safeLabel = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40) || "screenshot";
-    const path = `${userId}/daily/${crypto.randomUUID()}-${safeLabel}.${ext}`;
-
-    const { error: uploadError } = await supabase.storage
-        .from("trade-screenshots")
-        .upload(path, picked, { contentType: picked.type || undefined, upsert: false });
-
-    if (uploadError) {
-        return { url: null, error: `Screenshot upload failed: ${uploadError.message}` };
-    }
-
-    const { data } = supabase.storage.from("trade-screenshots").getPublicUrl(path);
-    return { url: data.publicUrl };
-}
+const uploadDailyScreenshot = (userId: string, picked: File, label: string) =>
+    saveUpload(userId, picked, label, "daily");
 
 async function savePhase(
     formData: FormData,
     fields: Record<string, string>
 ): Promise<PhaseFormResult> {
-    const supabase = await createClient();
-
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) return { error: "You must be signed in to save this." };
 
@@ -59,21 +38,23 @@ async function savePhase(
 
     if (!accountId || !date) return { error: "Missing account or date." };
 
-    const payload: Record<string, unknown> = {
-        user_id: user.id,
-        account_id: accountId,
-        date,
-        updated_at: new Date().toISOString(),
-    };
-    for (const [column, formKey] of Object.entries(fields)) {
-        payload[column] = str(formData, formKey);
+    const columns = Object.keys(fields);
+    const values = columns.map((column) => str(formData, fields[column]!));
+
+    try {
+        const res = await query(
+            `insert into daily_analyses (user_id, account_id, date, ${columns.join(", ")})
+             select $1::text, a.id, $3::date, ${columns.map((_, i) => `$${i + 4}::text`).join(", ")}
+             from accounts a where a.id = $2::uuid and a.user_id = $1::text
+             on conflict (user_id, account_id, date) do update set
+                ${columns.map((c) => `${c} = excluded.${c}`).join(", ")}, updated_at = now()
+             returning id`,
+            [user.id, accountId, date, ...values]
+        );
+        if (res.length === 0) return { error: "Account not found." };
+    } catch (e) {
+        return { error: e instanceof Error ? e.message : "Could not save." };
     }
-
-    const { error } = await supabase
-        .from("daily_analyses")
-        .upsert(payload as never, { onConflict: "user_id,account_id,date" });
-
-    if (error) return { error: error.message };
 
     revalidatePath("/daily");
     return { error: null, saved: true };
@@ -118,11 +99,7 @@ export async function addDailyAnalysisScreenshot(
     _prevState: ScreenshotFormResult,
     formData: FormData
 ): Promise<ScreenshotFormResult> {
-    const supabase = await createClient();
-
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) return { error: "You must be signed in to add a screenshot." };
 
@@ -136,36 +113,32 @@ export async function addDailyAnalysisScreenshot(
     if (!phase || !["pre", "mid", "end"].includes(phase)) return { error: "Missing phase." };
     if (!picked) return { error: "Choose an image to upload." };
 
-    const uploaded = await uploadDailyScreenshot(supabase, user.id, picked, label);
+    const uploaded = await uploadDailyScreenshot(user.id, picked, label);
     if (uploaded.error) return { error: uploaded.error };
     if (!uploaded.url) return { error: "Upload failed." };
 
-    const { count } = await supabase
-        .from("daily_analysis_screenshots")
-        .select("id", { count: "exact", head: true })
-        .eq("account_id", accountId)
-        .eq("date", date)
-        .eq("phase", phase);
-
-    const { error } = await supabase.from("daily_analysis_screenshots").insert({
-        user_id: user.id,
-        account_id: accountId,
-        date,
-        phase,
-        url: uploaded.url,
-        label,
-        position: count ?? 0,
-    });
-
-    if (error) return { error: error.message };
+    try {
+        const res = await query(
+            `insert into daily_analysis_screenshots (user_id, account_id, date, phase, url, label, position)
+             select $1::text, a.id, $3::date, $4::text, $5::text, $6::text,
+                    (select count(*)::int from daily_analysis_screenshots x
+                      where x.account_id = a.id and x.date = $3::date and x.phase = $4::text and x.user_id = $1::text)
+             from accounts a where a.id = $2::uuid and a.user_id = $1::text
+             returning id`,
+            [user.id, accountId, date, phase, uploaded.url, label]
+        );
+        if (res.length === 0) return { error: "Account not found." };
+    } catch (e) {
+        return { error: e instanceof Error ? e.message : "Could not save screenshot." };
+    }
 
     revalidatePath("/daily");
     return { error: null };
 }
 
 export async function deleteDailyAnalysisScreenshot(screenshotId: string): Promise<void> {
-    const supabase = await createClient();
-    const { error } = await supabase.from("daily_analysis_screenshots").delete().eq("id", screenshotId);
-    if (error) throw error;
+    const user = await getUser();
+    if (!user) return;
+    await query("delete from daily_analysis_screenshots where id = $1 and user_id = $2", [screenshotId, user.id]);
     revalidatePath("/daily");
 }

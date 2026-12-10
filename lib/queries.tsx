@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { query, queryOne } from "@/lib/db";
+import { requireUserId } from "@/lib/session";
 import type {
     Account,
     AccountBreakdownRow,
@@ -98,38 +99,24 @@ function mapSetupRow(row: any): Setup {
 // Fetchers
 // ------------------------------------------------------------
 export async function getSetups(): Promise<Setup[]> {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-        .from("setups")
-        .select("*")
-        .order("created_at", { ascending: true });
-
-    if (error) throw error;
-    return (data ?? []).map(mapSetupRow);
+    const userId = await requireUserId();
+    const rows = await query("select * from setups where user_id = $1 order by created_at asc", [userId]);
+    return rows.map(mapSetupRow);
 }
 
 export async function getAccounts(): Promise<Account[]> {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-        .from("accounts")
-        .select("*")
-        .order("created_at", { ascending: true });
-
-    if (error) throw error;
-    return (data ?? []).map(mapAccountRow);
+    const userId = await requireUserId();
+    const rows = await query("select * from accounts where user_id = $1 order by created_at asc", [userId]);
+    return rows.map(mapAccountRow);
 }
 
 export async function getAccountRules(accountId: string) {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-        .from("accounts")
-        .select(
-            "name, balance, consistency_rule, profit_target, max_daily_loss, max_drawdown, drawdown_type, stage, status, locked, locked_at, result_note"
-        )
-        .eq("id", accountId)
-        .single();
-
-    if (error) throw error;
+    const userId = await requireUserId();
+    const data = await queryOne(
+        "select * from accounts where id = $1 and user_id = $2",
+        [accountId, userId]
+    );
+    if (!data) throw new Error("Account not found");
     return {
         name: data.name,
         balance: Number(data.balance),
@@ -147,14 +134,8 @@ export async function getAccountRules(accountId: string) {
 }
 
 export async function getTradeById(id: string): Promise<Trade | null> {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-        .from("trades")
-        .select("*")
-        .eq("id", id)
-        .maybeSingle();
-
-    if (error) throw error;
+    const userId = await requireUserId();
+    const data = await queryOne("select * from trades where id = $1 and user_id = $2", [id, userId]);
     return data ? mapTradeRow(data) : null;
 }
 
@@ -163,16 +144,17 @@ export async function getTrades(params?: {
     from?: string; // ISO date
     to?: string; // ISO date
 }): Promise<Trade[]> {
-    const supabase = await createClient();
-    let query = supabase.from("trades").select("*").order("date", { ascending: true });
-
-    if (params?.accountId) query = query.eq("account_id", params.accountId);
-    if (params?.from) query = query.gte("date", params.from);
-    if (params?.to) query = query.lte("date", params.to);
-
-    const { data, error } = await query;
-    if (error) throw error;
-    return (data ?? []).map(mapTradeRow);
+    const userId = await requireUserId();
+    const where = ["user_id = $1"];
+    const args: unknown[] = [userId];
+    if (params?.accountId) { args.push(params.accountId); where.push(`account_id = $${args.length}`); }
+    if (params?.from) { args.push(params.from); where.push(`date >= $${args.length}`); }
+    if (params?.to) { args.push(params.to); where.push(`date <= $${args.length}`); }
+    const rows = await query(
+        `select * from trades where ${where.join(" and ")} order by date asc, created_at asc`,
+        args
+    );
+    return rows.map(mapTradeRow);
 }
 
 // ------------------------------------------------------------
@@ -452,14 +434,11 @@ export function computeDisciplineStats(trades: Trade[]): DisciplineRow[] {
 }
 
 export async function getDailyReview(date: string) {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-        .from("daily_reviews")
-        .select("*")
-        .eq("date", date)
-        .maybeSingle();
-
-    if (error) throw error;
+    const userId = await requireUserId();
+    const data = await queryOne(
+        "select * from daily_reviews where user_id = $1 and date = $2",
+        [userId, date]
+    );
     if (!data) return null;
 
     return {
@@ -500,29 +479,23 @@ function mapTradeScreenshotRow(row: any): TradeScreenshot {
 }
 
 export async function getTradeScreenshots(tradeId: string): Promise<TradeScreenshot[]> {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-        .from("trade_screenshots")
-        .select("*")
-        .eq("trade_id", tradeId)
-        .order("position", { ascending: true })
-        .order("created_at", { ascending: true });
-
-    if (error) throw error;
-    return (data ?? []).map(mapTradeScreenshotRow);
+    const userId = await requireUserId();
+    const rows = await query(
+        "select * from trade_screenshots where trade_id = $1 and user_id = $2 order by position asc, created_at asc",
+        [tradeId, userId]
+    );
+    return rows.map(mapTradeScreenshotRow);
 }
 
 // All extra screenshots across every trade, used by the Screenshots page
 // alongside the entry/exit images already carried on each trade.
 export async function getAllTradeScreenshots(): Promise<TradeScreenshot[]> {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-        .from("trade_screenshots")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-    if (error) throw error;
-    return (data ?? []).map(mapTradeScreenshotRow);
+    const userId = await requireUserId();
+    const rows = await query(
+        "select * from trade_screenshots where user_id = $1 order by created_at desc",
+        [userId]
+    );
+    return rows.map(mapTradeScreenshotRow);
 }
 
 function mapDailyAnalysisRow(row: any): DailyAnalysis {
@@ -564,28 +537,20 @@ const emptyDailyAnalysis = (accountId: string, date: string): DailyAnalysis => (
 // Which dates (in range) already have any daily analysis content saved,
 // used to put a small indicator on the Calendar.
 export async function getDailyAnalysisDates(accountId: string, from: string, to: string): Promise<string[]> {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-        .from("daily_analyses")
-        .select("date")
-        .eq("account_id", accountId)
-        .gte("date", from)
-        .lte("date", to);
-
-    if (error) throw error;
-    return (data ?? []).map((row) => row.date);
+    const userId = await requireUserId();
+    const rows = await query(
+        "select date from daily_analyses where user_id = $1 and account_id = $2 and date >= $3 and date <= $4",
+        [userId, accountId, from, to]
+    );
+    return rows.map((row) => row.date);
 }
 
 export async function getDailyAnalysis(accountId: string, date: string): Promise<DailyAnalysis> {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-        .from("daily_analyses")
-        .select("*")
-        .eq("account_id", accountId)
-        .eq("date", date)
-        .maybeSingle();
-
-    if (error) throw error;
+    const userId = await requireUserId();
+    const data = await queryOne(
+        "select * from daily_analyses where user_id = $1 and account_id = $2 and date = $3",
+        [userId, accountId, date]
+    );
     if (!data) return emptyDailyAnalysis(accountId, date);
     return mapDailyAnalysisRow(data);
 }
@@ -606,29 +571,21 @@ export async function getDailyAnalysisScreenshots(
     accountId: string,
     date: string
 ): Promise<DailyAnalysisScreenshot[]> {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-        .from("daily_analysis_screenshots")
-        .select("*")
-        .eq("account_id", accountId)
-        .eq("date", date)
-        .order("position", { ascending: true })
-        .order("created_at", { ascending: true });
-
-    if (error) throw error;
-    return (data ?? []).map(mapDailyAnalysisScreenshotRow);
+    const userId = await requireUserId();
+    const rows = await query(
+        "select * from daily_analysis_screenshots where user_id = $1 and account_id = $2 and date = $3 order by position asc, created_at asc",
+        [userId, accountId, date]
+    );
+    return rows.map(mapDailyAnalysisScreenshotRow);
 }
 
 export async function getGoals(accountId: string): Promise<Goal[]> {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-        .from("goals")
-        .select("*")
-        .eq("account_id", accountId)
-        .order("created_at", { ascending: false });
-
-    if (error) throw error;
-    return (data ?? []).map(mapGoalRow);
+    const userId = await requireUserId();
+    const rows = await query(
+        "select * from goals where user_id = $1 and account_id = $2 order by created_at desc",
+        [userId, accountId]
+    );
+    return rows.map(mapGoalRow);
 }
 
 function mapNoteRow(row: any): Note {
@@ -651,55 +608,44 @@ function mapNoteRow(row: any): Note {
 }
 
 export async function getNotes(accountId: string): Promise<Note[]> {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-        .from("notes")
-        .select("*, trade:trades(date, instrument, pnl)")
-        .eq("account_id", accountId)
-        .order("pinned", { ascending: false })
-        .order("created_at", { ascending: false });
-
-    if (error) throw error;
-    return (data ?? []).map(mapNoteRow);
+    const userId = await requireUserId();
+    const rows = await query(
+        `select n.*, case when t.id is null then null
+            else json_build_object('date', t.date, 'instrument', t.instrument, 'pnl', t.pnl) end as trade
+         from notes n left join trades t on t.id = n.trade_id and t.user_id = n.user_id where n.user_id = $1 and n.account_id = $2 order by n.pinned desc, n.created_at desc`,
+        [userId, accountId]
+    );
+    return rows.map(mapNoteRow);
 }
 
 export async function getNotesForTrade(tradeId: string): Promise<Note[]> {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-        .from("notes")
-        .select("*, trade:trades(date, instrument, pnl)")
-        .eq("trade_id", tradeId)
-        .order("pinned", { ascending: false })
-        .order("created_at", { ascending: false });
-
-    if (error) throw error;
-    return (data ?? []).map(mapNoteRow);
+    const userId = await requireUserId();
+    const rows = await query(
+        `select n.*, case when t.id is null then null
+            else json_build_object('date', t.date, 'instrument', t.instrument, 'pnl', t.pnl) end as trade
+         from notes n left join trades t on t.id = n.trade_id and t.user_id = n.user_id where n.user_id = $1 and n.trade_id = $2 order by n.pinned desc, n.created_at desc`,
+        [userId, tradeId]
+    );
+    return rows.map(mapNoteRow);
 }
 
 export async function getNoteById(noteId: string): Promise<Note | null> {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-        .from("notes")
-        .select("*, trade:trades(date, instrument, pnl)")
-        .eq("id", noteId)
-        .maybeSingle();
-
-    if (error) throw error;
-    if (!data) return null;
-    return mapNoteRow(data);
+    const userId = await requireUserId();
+    const data = await queryOne(
+        `select n.*, case when t.id is null then null
+            else json_build_object('date', t.date, 'instrument', t.instrument, 'pnl', t.pnl) end as trade
+         from notes n left join trades t on t.id = n.trade_id and t.user_id = n.user_id where n.user_id = $1 and n.id = $2`,
+        [userId, noteId]
+    );
+    return data ? mapNoteRow(data) : null;
 }
 
 export async function getReport(accountId: string, from: string, to: string) {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-        .from("reports")
-        .select("*")
-        .eq("account_id", accountId)
-        .eq("from_date", from)
-        .eq("to_date", to)
-        .maybeSingle();
-
-    if (error) throw error;
+    const userId = await requireUserId();
+    const data = await queryOne(
+        "select * from reports where user_id = $1 and account_id = $2 and from_date = $3 and to_date = $4",
+        [userId, accountId, from, to]
+    );
     if (!data) return null;
 
     return {

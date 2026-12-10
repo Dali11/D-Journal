@@ -1,6 +1,7 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { query, queryOne } from "@/lib/db";
+import { getUser } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -24,11 +25,7 @@ export async function createAccount(
     _prevState: AccountFormResult,
     formData: FormData
 ): Promise<AccountFormResult> {
-    const supabase = await createClient();
-
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) {
         return { error: "You must be signed in to add an account." };
@@ -47,29 +44,22 @@ export async function createAccount(
     if (!name) return { error: "Please enter an account name." };
     if (balance === null) return { error: "Please enter a starting balance." };
 
-    const { data, error } = await supabase
-        .from("accounts")
-        .insert({
-            user_id: user.id,
-            name,
-            balance,
-            color,
-            stage,
-            consistency_rule: consistencyRule,
-            profit_target: profitTarget,
-            max_daily_loss: maxDailyLoss,
-            max_drawdown: maxDrawdown,
-            drawdown_type: drawdownType,
-        })
-        .select("id")
-        .single();
-
-    if (error) {
-        return { error: error.message };
+    let accountId: string;
+    try {
+        const row = await queryOne<{ id: string }>(
+            `insert into accounts
+                (user_id, name, balance, color, stage, consistency_rule, profit_target,
+                 max_daily_loss, max_drawdown, drawdown_type)
+             values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
+            [user.id, name, balance, color, stage, consistencyRule, profitTarget, maxDailyLoss, maxDrawdown, drawdownType]
+        );
+        accountId = row!.id;
+    } catch (e) {
+        return { error: e instanceof Error ? e.message : "Could not create account." };
     }
 
     revalidatePath("/");
-    redirect(`/?account=${data.id}`);
+    redirect(`/?account=${accountId}`);
 }
 
 export type LockAccountResult = { error: string } | { error: null };
@@ -79,25 +69,19 @@ export async function lockAccount(
     status: "passed" | "failed",
     note?: string
 ): Promise<LockAccountResult> {
-    const supabase = await createClient();
-
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) return { error: "You must be signed in." };
 
-    const { error } = await supabase
-        .from("accounts")
-        .update({
-            status,
-            locked: true,
-            locked_at: new Date().toISOString(),
-            result_note: note ?? null,
-        })
-        .eq("id", accountId);
-
-    if (error) return { error: error.message };
+    try {
+        await query(
+            `update accounts set status = $1, locked = true, locked_at = now(), result_note = $2
+             where id = $3 and user_id = $4`,
+            [status, note ?? null, accountId, user.id]
+        );
+    } catch (e) {
+        return { error: e instanceof Error ? e.message : "Could not lock account." };
+    }
 
     revalidatePath("/");
     revalidatePath("/analytics");
@@ -105,20 +89,19 @@ export async function lockAccount(
 }
 
 export async function unlockAccount(accountId: string): Promise<LockAccountResult> {
-    const supabase = await createClient();
-
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) return { error: "You must be signed in." };
 
-    const { error } = await supabase
-        .from("accounts")
-        .update({ status: "active", locked: false, locked_at: null, result_note: null })
-        .eq("id", accountId);
-
-    if (error) return { error: error.message };
+    try {
+        await query(
+            `update accounts set status = 'active', locked = false, locked_at = null, result_note = null
+             where id = $1 and user_id = $2`,
+            [accountId, user.id]
+        );
+    } catch (e) {
+        return { error: e instanceof Error ? e.message : "Could not unlock account." };
+    }
 
     revalidatePath("/");
     revalidatePath("/analytics");
