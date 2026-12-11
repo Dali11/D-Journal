@@ -8,6 +8,7 @@ import DailyPnlCalendarCard from "@/components/DailyPnlCalendarCard";
 import WeeklyAnalytics from "@/components/WeeklyAnalytics";
 import DailyReviewBar from "@/components/DailyReviewBar";
 import AccountResultBanner from "@/components/AccountResultBanner";
+import { resolveRange } from "@/lib/reportRange";
 import {
   getAccounts,
   getAccountRules,
@@ -28,14 +29,20 @@ import {
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ account?: string }>;
+  searchParams: Promise<{ account?: string; preset?: string; from?: string; to?: string }>;
 }) {
-  const { account: accountIdParam } = await searchParams;
+  const { account: accountIdParam, preset, from, to } = await searchParams;
   const accounts = await getAccounts();
 
   if (accounts.length === 0) {
     return <EmptyAccountsState />;
   }
+
+  // Date-range filter for the stats and charts (defaults to all time).
+  const range = resolveRange({ preset: preset ?? "all", from, to });
+  const inRange = (t: { date: string }) => t.date >= range.from && t.date <= range.to;
+  const isBeforeRange = (t: { date: string }) => t.date < range.from;
+  const sumPnl = (ts: { pnl: number }[]) => ts.reduce((s, t) => s + t.pnl, 0);
 
   const isAll = accountIdParam === "all";
   const activeAccount = accounts.find((a) => a.id === accountIdParam) ?? (isAll ? null : accounts[0]);
@@ -46,8 +53,11 @@ export default async function DashboardPage({
   const dailyReview = await getDailyReview(today);
 
   if (isAll) {
-    const trades = await getTrades();
-    const balances = accounts.reduce((s, a) => s + a.balance, 0);
+    const allTrades = await getTrades();
+    const trades = allTrades.filter(inRange);
+    const baseBalances = accounts.reduce((s, a) => s + a.balance, 0);
+    // Equity at the start of the selected range.
+    const balances = baseBalances + sumPnl(allTrades.filter(isBeforeRange));
 
     const performanceStats = computePerformanceStats(trades);
     const equityCurve = computeEquityCurve(trades, balances);
@@ -57,7 +67,7 @@ export default async function DashboardPage({
     const accountBreakdown = computeAccountBreakdown(accounts, trades);
     const headline = computeHeadline(trades, balances);
     const dailyPnlCalendar = computeDailyPnlCalendar(
-      trades,
+      allTrades,
       threeWeeksAgo.toISOString().slice(0, 10),
       today
     );
@@ -67,7 +77,7 @@ export default async function DashboardPage({
         <Sidebar accounts={accounts} />
 
         <main className="flex-1 pb-10">
-          <PageHeader accounts={accounts} activeAccountId="all" allowAll />
+          <PageHeader accounts={accounts} activeAccountId="all" allowAll range={range} />
           <StatBar headline={headline} performanceStats={performanceStats} />
 
           <div className="mx-6 mt-6 grid grid-cols-1 gap-6 lg:mx-8 lg:grid-cols-2">
@@ -89,21 +99,24 @@ export default async function DashboardPage({
   }
 
   const account = activeAccount!;
-  const [trades, accountRules] = await Promise.all([
+  const [allTrades, accountRules] = await Promise.all([
     getTrades({ accountId: account.id }),
     getAccountRules(account.id),
   ]);
+  const trades = allTrades.filter(inRange);
+  // Equity at the start of the selected range.
+  const rangeStartBalance = accountRules.balance + sumPnl(allTrades.filter(isBeforeRange));
 
   const performanceStats = computePerformanceStats(trades);
-  const equityCurve = computeEquityCurve(trades, accountRules.balance);
+  const equityCurve = computeEquityCurve(trades, rangeStartBalance);
   const sessionPnl = computeSessionPnl(trades);
   const dayOfWeekPnl = computeDayOfWeekPnl(trades);
   const setupWinRates = computeSetupWinRates(trades);
-  const accountSummary = computeAccountSummary(accountRules, trades);
-  const headline = computeHeadline(trades, accountRules.balance);
-  const detectedResult = accountRules.locked ? null : detectAccountResult(accountRules, trades);
+  const accountSummary = computeAccountSummary(accountRules, allTrades);
+  const headline = computeHeadline(trades, rangeStartBalance);
+  const detectedResult = accountRules.locked ? null : detectAccountResult(accountRules, allTrades);
   const dailyPnlCalendar = computeDailyPnlCalendar(
-    trades,
+    allTrades,
     threeWeeksAgo.toISOString().slice(0, 10),
     today
   );
@@ -113,7 +126,7 @@ export default async function DashboardPage({
       <Sidebar accounts={accounts} />
 
       <main className="flex-1 pb-10">
-        <PageHeader accounts={accounts} activeAccountId={account.id} allowAll />
+        <PageHeader accounts={accounts} activeAccountId={account.id} allowAll range={range} />
         <StatBar headline={headline} performanceStats={performanceStats} />
 
         <AccountResultBanner

@@ -56,14 +56,14 @@ export default function ReportRangePicker({
                     type="date"
                     value={customFrom}
                     onChange={(e) => setCustomFrom(e.target.value)}
-                    className="rounded bg-transparent px-1 text-sm text-ink-secondary outline-none [color-scheme:dark]"
+                    className="rounded bg-transparent px-1 text-sm text-ink-secondary outline-none "
                 />
                 <span className="text-ink-muted">–</span>
                 <input
                     type="date"
                     value={customTo}
                     onChange={(e) => setCustomTo(e.target.value)}
-                    className="rounded bg-transparent px-1 text-sm text-ink-secondary outline-none [color-scheme:dark]"
+                    className="rounded bg-transparent px-1 text-sm text-ink-secondary outline-none "
                 />
                 <button
                     type="button"

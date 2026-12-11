@@ -180,10 +180,10 @@ export default function NewGoalForm({ accountId }: { accountId: string }) {
                 {period === "custom" && (
                     <div className="flex gap-4">
                         <Field label="From">
-                            <input type="date" name="fromDate" className={`${inputClass} [color-scheme:dark]`} required />
+                            <input type="date" name="fromDate" className={`${inputClass} `} required />
                         </Field>
                         <Field label="To">
-                            <input type="date" name="toDate" className={`${inputClass} [color-scheme:dark]`} required />
+                            <input type="date" name="toDate" className={`${inputClass} `} required />
                         </Field>
                     </div>
                 )}
