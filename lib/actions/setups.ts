@@ -27,7 +27,7 @@ export async function createSetup(
     const name = str(formData, "name");
     const description = str(formData, "description");
     const criteria = str(formData, "criteria");
-    const color = str(formData, "color") ?? "#7C6CF2";
+    const color = str(formData, "color") ?? "#0B1A8C";
 
     if (!name) return { error: "Please enter a setup name." };
 

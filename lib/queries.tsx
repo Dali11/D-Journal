@@ -91,7 +91,7 @@ function mapSetupRow(row: any): Setup {
             .split("\n")
             .map((line: string) => line.trim())
             .filter(Boolean),
-        color: row.color ?? "#7C6CF2",
+        color: row.color ?? "#0B1A8C",
     };
 }
 

@@ -55,19 +55,19 @@ function EquityPanel({ equityCurve }: { equityCurve: EquityPoint[] }) {
           <AreaChart data={equityCurve} margin={{ left: -20, right: 8 }}>
             <defs>
               <linearGradient id="equityFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#7C6CF2" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="#7C6CF2" stopOpacity={0} />
+                <stop offset="0%" stopColor="#0B1A8C" stopOpacity={0.35} />
+                <stop offset="100%" stopColor="#0B1A8C" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid vertical={false} stroke="#1E2532" />
+            <CartesianGrid vertical={false} stroke="#E2E7F1" />
             <XAxis
               dataKey="date"
-              tick={{ fill: "#5B6478", fontSize: 11 }}
+              tick={{ fill: "#7A839A", fontSize: 11 }}
               axisLine={false}
               tickLine={false}
             />
             <YAxis
-              tick={{ fill: "#5B6478", fontSize: 11 }}
+              tick={{ fill: "#7A839A", fontSize: 11 }}
               axisLine={false}
               tickLine={false}
               tickFormatter={(v) => formatUsdCompact(v)}
@@ -76,8 +76,8 @@ function EquityPanel({ equityCurve }: { equityCurve: EquityPoint[] }) {
             />
             <Tooltip
               contentStyle={{
-                background: "#141926",
-                border: "1px solid #1E2532",
+                background: "#FFFFFF",
+                border: "1px solid #E2E7F1",
                 borderRadius: 8,
                 fontSize: 12,
               }}
@@ -86,7 +86,7 @@ function EquityPanel({ equityCurve }: { equityCurve: EquityPoint[] }) {
             <Area
               type="monotone"
               dataKey="equity"
-              stroke="#7C6CF2"
+              stroke="#0B1A8C"
               strokeWidth={2}
               fill="url(#equityFill)"
             />
@@ -139,8 +139,8 @@ function StatsPanel({ performanceStats }: { performanceStats: PerformanceStats }
 
 function DistributionPanel({ performanceStats }: { performanceStats: PerformanceStats }) {
   const data = [
-    { name: "Winners", value: performanceStats.winningTrades, color: "#2FD68A" },
-    { name: "Losers", value: performanceStats.losingTrades, color: "#F5566B" },
+    { name: "Winners", value: performanceStats.winningTrades, color: "#0F9D63" },
+    { name: "Losers", value: performanceStats.losingTrades, color: "#D93A4F" },
   ];
   const hasTrades = performanceStats.totalTrades > 0;
 
@@ -195,15 +195,15 @@ function SessionPanel({ sessionPnl }: { sessionPnl: SessionPnl[] }) {
       <div className="h-40">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={sessionPnl} margin={{ left: -20, right: 8 }}>
-            <CartesianGrid vertical={false} stroke="#1E2532" />
+            <CartesianGrid vertical={false} stroke="#E2E7F1" />
             <XAxis
               dataKey="session"
-              tick={{ fill: "#5B6478", fontSize: 11 }}
+              tick={{ fill: "#7A839A", fontSize: 11 }}
               axisLine={false}
               tickLine={false}
             />
             <YAxis
-              tick={{ fill: "#5B6478", fontSize: 11 }}
+              tick={{ fill: "#7A839A", fontSize: 11 }}
               axisLine={false}
               tickLine={false}
               tickFormatter={(v) => formatUsdCompact(v)}
@@ -211,8 +211,8 @@ function SessionPanel({ sessionPnl }: { sessionPnl: SessionPnl[] }) {
             />
             <Tooltip
               contentStyle={{
-                background: "#141926",
-                border: "1px solid #1E2532",
+                background: "#FFFFFF",
+                border: "1px solid #E2E7F1",
                 borderRadius: 8,
                 fontSize: 12,
               }}
@@ -220,7 +220,7 @@ function SessionPanel({ sessionPnl }: { sessionPnl: SessionPnl[] }) {
             />
             <Bar dataKey="pnl" radius={[4, 4, 0, 0]}>
               {sessionPnl.map((s) => (
-                <Cell key={s.session} fill={s.pnl >= 0 ? "#2FD68A" : "#F5566B"} />
+                <Cell key={s.session} fill={s.pnl >= 0 ? "#0F9D63" : "#D93A4F"} />
               ))}
             </Bar>
           </BarChart>
@@ -241,26 +241,26 @@ function DayOfWeekPanel({ dayOfWeekPnl }: { dayOfWeekPnl: DayOfWeekPnl[] }) {
       <div className="h-40">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={dayOfWeekPnl} layout="vertical" margin={{ left: 8, right: 24 }}>
-            <CartesianGrid horizontal={false} stroke="#1E2532" />
+            <CartesianGrid horizontal={false} stroke="#E2E7F1" />
             <XAxis type="number" hide />
             <YAxis
               type="category"
               dataKey="day"
-              tick={{ fill: "#5B6478", fontSize: 11 }}
+              tick={{ fill: "#7A839A", fontSize: 11 }}
               axisLine={false}
               tickLine={false}
               width={70}
             />
             <Tooltip
               contentStyle={{
-                background: "#141926",
-                border: "1px solid #1E2532",
+                background: "#FFFFFF",
+                border: "1px solid #E2E7F1",
                 borderRadius: 8,
                 fontSize: 12,
               }}
               formatter={(v: number) => [formatUsd(v), "P&L"]}
             />
-            <Bar dataKey="pnl" radius={[0, 4, 4, 0]} fill="#2FD68A" barSize={14} />
+            <Bar dataKey="pnl" radius={[0, 4, 4, 0]} fill="#0F9D63" barSize={14} />
           </BarChart>
         </ResponsiveContainer>
       </div>

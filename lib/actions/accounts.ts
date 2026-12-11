@@ -33,7 +33,7 @@ export async function createAccount(
 
     const name = str(formData, "name");
     const balance = num(formData, "balance");
-    const color = str(formData, "color") ?? "#7C6CF2";
+    const color = str(formData, "color") ?? "#0B1A8C";
     const stage = str(formData, "stage") === "funded" ? "funded" : "eval";
     const consistencyRule = num(formData, "consistencyRule") ?? 40;
     const profitTarget = num(formData, "profitTarget") ?? 0;

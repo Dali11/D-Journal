@@ -8,12 +8,12 @@ import { createSetup, SetupFormResult } from "@/lib/actions/setups";
 const initialState: SetupFormResult = { error: null };
 
 const colorOptions = [
-    { label: "Purple", value: "#7C6CF2" },
-    { label: "Green", value: "#2FD68A" },
+    { label: "Citadel Blue", value: "#0B1A8C" },
+    { label: "Green", value: "#0F9D63" },
     { label: "Violet", value: "#B980F0" },
     { label: "Blue", value: "#4EA1F5" },
     { label: "Amber", value: "#E8A33D" },
-    { label: "Red", value: "#F5566B" },
+    { label: "Red", value: "#D93A4F" },
 ];
 
 function Field({
