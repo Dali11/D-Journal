@@ -96,10 +96,10 @@ function SidebarContent({
                 />
                 <span className={`truncate ${a.locked ? "text-ink-muted" : "text-ink-secondary"}`}>{a.name}</span>
                 <span
-                  className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] uppercase tracking-wide ${a.stage === "funded" ? "bg-profit/10 text-profit" : "bg-accent/10 text-accent"
+                  className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] uppercase tracking-wide ${a.stage === "funded" ? "bg-profit/10 text-profit" : a.stage === "live" ? "bg-warn/15 text-warn" : "bg-accent/10 text-accent"
                     }`}
                 >
-                  {a.stage === "funded" ? "Funded" : "Eval"}
+                  {a.stage === "funded" ? "Funded" : a.stage === "live" ? "Live" : "Eval"}
                 </span>
                 {a.status !== "active" && (
                   <span

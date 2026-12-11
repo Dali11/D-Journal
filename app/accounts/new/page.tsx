@@ -13,7 +13,7 @@ export default async function NewAccountPage() {
                 <div className="px-6 pt-6 lg:px-8">
                     <h1 className="text-2xl font-semibold">Add account</h1>
                     <p className="mt-1 text-sm text-ink-muted">
-                        Add a new trading or prop-firm account to track separately.
+                        Add a prop-firm account or a broker live account to track separately.
                     </p>
                 </div>
 

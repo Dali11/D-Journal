@@ -2,7 +2,8 @@ export type Direction = "Long" | "Short";
 export type Grade = "A" | "B" | "C" | "D" | "F";
 export type YesNo = "Yes" | "No";
 
-export type AccountStage = "eval" | "funded";
+// "eval" / "funded" = prop-firm accounts, "live" = broker live account.
+export type AccountStage = "eval" | "funded" | "live";
 export type AccountStatus = "active" | "passed" | "failed";
 export type AccountResult = "passed" | "failed" | null;
 
@@ -104,6 +105,20 @@ export interface Trade {
 export interface DailyPnl {
   date: string; // ISO yyyy-mm-dd
   pnl: number | null;
+}
+
+export interface BrokerSummary {
+  accountName: string;
+  startingBalance: number;
+  currentBalance: number;
+  netPnl: number;
+  returnPct: number;
+  bestDay: number;
+  worstDay: number;
+  maxDrawdown: number;
+  maxDrawdownPct: number;
+  tradingDays: number;
+  winningDays: number;
 }
 
 export interface EquityPoint {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import { createAccount, type AccountFormResult } from "@/lib/actions/accounts";
@@ -54,6 +55,8 @@ function SubmitButton() {
 export default function NewAccountForm() {
     const [state, formAction] = useFormState(createAccount, initialState);
     const router = useRouter();
+    const [kind, setKind] = useState<"prop" | "broker">("prop");
+    const isProp = kind === "prop";
 
     return (
         <form action={formAction} className="rounded-xl border border-border bg-surface p-6">
@@ -64,30 +67,68 @@ export default function NewAccountForm() {
             )}
 
             <div className="flex flex-col gap-4 max-w-md">
+                <Field label="Account kind">
+                    <div className="flex rounded-lg border border-border p-1 text-sm">
+                        <label className="flex-1">
+                            <input
+                                type="radio"
+                                name="kind"
+                                value="prop"
+                                checked={isProp}
+                                onChange={() => setKind("prop")}
+                                className="peer sr-only"
+                            />
+                            <span className="block cursor-pointer rounded-md py-1.5 text-center text-ink-muted peer-checked:bg-accent/15 peer-checked:text-accent">
+                                Prop firm
+                            </span>
+                        </label>
+                        <label className="flex-1">
+                            <input
+                                type="radio"
+                                name="kind"
+                                value="broker"
+                                checked={!isProp}
+                                onChange={() => setKind("broker")}
+                                className="peer sr-only"
+                            />
+                            <span className="block cursor-pointer rounded-md py-1.5 text-center text-ink-muted peer-checked:bg-accent/15 peer-checked:text-accent">
+                                Broker live account
+                            </span>
+                        </label>
+                    </div>
+                </Field>
+
                 <Field label="Account name" required>
-                    <input name="name" placeholder="e.g. Tradeify Select 25K" className={inputClass} required />
+                    <input
+                        name="name"
+                        placeholder={isProp ? "e.g. Tradeify Select 25K" : "e.g. IC Markets Live"}
+                        className={inputClass}
+                        required
+                    />
                 </Field>
 
                 <Field label="Starting balance (USD)" required>
                     <input type="number" name="balance" step="0.01" placeholder="25000" className={inputClass} required />
                 </Field>
 
-                <Field label="Account type">
-                    <div className="flex rounded-lg border border-border p-1 text-sm">
-                        <label className="flex-1">
-                            <input type="radio" name="stage" value="eval" defaultChecked className="peer sr-only" />
-                            <span className="block cursor-pointer rounded-md py-1.5 text-center text-ink-muted peer-checked:bg-accent/15 peer-checked:text-accent">
-                                Eval / Challenge
-                            </span>
-                        </label>
-                        <label className="flex-1">
-                            <input type="radio" name="stage" value="funded" className="peer sr-only" />
-                            <span className="block cursor-pointer rounded-md py-1.5 text-center text-ink-muted peer-checked:bg-accent/15 peer-checked:text-accent">
-                                Funded
-                            </span>
-                        </label>
-                    </div>
-                </Field>
+                {isProp && (
+                    <Field label="Stage">
+                        <div className="flex rounded-lg border border-border p-1 text-sm">
+                            <label className="flex-1">
+                                <input type="radio" name="stage" value="eval" defaultChecked className="peer sr-only" />
+                                <span className="block cursor-pointer rounded-md py-1.5 text-center text-ink-muted peer-checked:bg-accent/15 peer-checked:text-accent">
+                                    Eval / Challenge
+                                </span>
+                            </label>
+                            <label className="flex-1">
+                                <input type="radio" name="stage" value="funded" className="peer sr-only" />
+                                <span className="block cursor-pointer rounded-md py-1.5 text-center text-ink-muted peer-checked:bg-accent/15 peer-checked:text-accent">
+                                    Funded
+                                </span>
+                            </label>
+                        </div>
+                    </Field>
+                )}
 
                 <Field label="Color">
                     <div className="flex flex-wrap gap-2">
@@ -110,44 +151,46 @@ export default function NewAccountForm() {
                     </div>
                 </Field>
 
-                <div className="mt-2 border-t border-border pt-4">
-                    <p className="mb-3 text-xs font-medium uppercase tracking-wide text-ink-muted">
-                        Prop-firm rules (optional)
-                    </p>
-                    <div className="flex flex-col gap-4">
-                        <Field label="Consistency rule (%)">
-                            <input type="number" name="consistencyRule" defaultValue={40} className={inputClass} />
-                        </Field>
-                        <Field label="Profit target (USD)">
-                            <input type="number" name="profitTarget" step="0.01" placeholder="3000" className={inputClass} />
-                        </Field>
-                        <Field label="Max daily loss (USD)">
-                            <input type="number" name="maxDailyLoss" step="0.01" placeholder="1000" className={inputClass} />
-                        </Field>
-                        <Field label="Max drawdown (USD)">
-                            <input type="number" name="maxDrawdown" step="0.01" placeholder="2000" className={inputClass} />
-                        </Field>
-                        <Field label="Drawdown type">
-                            <div className="flex rounded-lg border border-border p-1 text-sm">
-                                <label className="flex-1">
-                                    <input type="radio" name="drawdownType" value="eod" defaultChecked className="peer sr-only" />
-                                    <span className="block cursor-pointer rounded-md py-1.5 text-center text-ink-muted peer-checked:bg-accent/15 peer-checked:text-accent">
-                                        End of day
-                                    </span>
-                                </label>
-                                <label className="flex-1">
-                                    <input type="radio" name="drawdownType" value="intraday" className="peer sr-only" />
-                                    <span className="block cursor-pointer rounded-md py-1.5 text-center text-ink-muted peer-checked:bg-accent/15 peer-checked:text-accent">
-                                        Intraday
-                                    </span>
-                                </label>
-                            </div>
-                            <p className="mt-1.5 text-xs text-ink-muted">
-                                Intraday accounts show an estimate unless you log an intraday low per trade.
-                            </p>
-                        </Field>
+                {isProp && (
+                    <div className="mt-2 border-t border-border pt-4">
+                        <p className="mb-3 text-xs font-medium uppercase tracking-wide text-ink-muted">
+                            Prop-firm rules (optional)
+                        </p>
+                        <div className="flex flex-col gap-4">
+                            <Field label="Consistency rule (%)">
+                                <input type="number" name="consistencyRule" defaultValue={40} className={inputClass} />
+                            </Field>
+                            <Field label="Profit target (USD)">
+                                <input type="number" name="profitTarget" step="0.01" placeholder="3000" className={inputClass} />
+                            </Field>
+                            <Field label="Max daily loss (USD)">
+                                <input type="number" name="maxDailyLoss" step="0.01" placeholder="1000" className={inputClass} />
+                            </Field>
+                            <Field label="Max drawdown (USD)">
+                                <input type="number" name="maxDrawdown" step="0.01" placeholder="2000" className={inputClass} />
+                            </Field>
+                            <Field label="Drawdown type">
+                                <div className="flex rounded-lg border border-border p-1 text-sm">
+                                    <label className="flex-1">
+                                        <input type="radio" name="drawdownType" value="eod" defaultChecked className="peer sr-only" />
+                                        <span className="block cursor-pointer rounded-md py-1.5 text-center text-ink-muted peer-checked:bg-accent/15 peer-checked:text-accent">
+                                            End of day
+                                        </span>
+                                    </label>
+                                    <label className="flex-1">
+                                        <input type="radio" name="drawdownType" value="intraday" className="peer sr-only" />
+                                        <span className="block cursor-pointer rounded-md py-1.5 text-center text-ink-muted peer-checked:bg-accent/15 peer-checked:text-accent">
+                                            Intraday
+                                        </span>
+                                    </label>
+                                </div>
+                                <p className="mt-1.5 text-xs text-ink-muted">
+                                    Intraday accounts show an estimate unless you log an intraday low per trade.
+                                </p>
+                            </Field>
+                        </div>
                     </div>
-                </div>
+                )}
             </div>
 
             <div className="mt-6 flex items-center gap-3 border-t border-border pt-6">
