@@ -130,22 +130,8 @@ export default function NewTradeForm({ accounts, setups = [] }: { accounts: Acco
                             required
                         />
                     </Field>
-                    <Field label="Instrument label">
-                        <input
-                            name="instrumentLabel"
-                            placeholder={isCfd ? "e.g. Gold vs US Dollar" : "e.g. Micro E-mini NASDAQ-100"}
-                            className={inputClass}
-                        />
-                    </Field>
                     <Field label="Session">
                         <input name="session" placeholder="e.g. NY AM" className={inputClass} />
-                    </Field>
-                    <Field label="Session time">
-                        <input
-                            name="sessionTime"
-                            placeholder="e.g. 8:30 AM – 11:30 AM"
-                            className={inputClass}
-                        />
                     </Field>
                     <Field label="Entry time">
                         <input type="time" step="1" name="entryTime" className={inputClass} />
@@ -200,15 +186,6 @@ export default function NewTradeForm({ accounts, setups = [] }: { accounts: Acco
                     </Field>
                     <Field label="P&L (USD)" required>
                         <input type="number" name="pnl" step="0.01" className={inputClass} required />
-                    </Field>
-                    <Field label="Intraday low (USD)">
-                        <input
-                            type="number"
-                            name="intradayLow"
-                            step="0.01"
-                            placeholder="Only if worse than close"
-                            className={inputClass}
-                        />
                     </Field>
                 </SectionCard>
 
