@@ -12,6 +12,7 @@ import type {
     DisciplineRow,
     DrawdownType,
     EquityPoint,
+    BrokerSummary,
     Goal,
     GroupStat,
     Note,
@@ -125,7 +126,7 @@ export async function getAccountRules(accountId: string) {
         maxDailyLoss: Number(data.max_daily_loss),
         maxDrawdown: Number(data.max_drawdown ?? 0),
         drawdownType: (data.drawdown_type ?? "eod") as "eod" | "intraday",
-        stage: (data.stage ?? "eval") as "eval" | "funded",
+        stage: (data.stage ?? "eval") as Account["stage"],
         status: (data.status ?? "active") as "active" | "passed" | "failed",
         locked: data.locked ?? false,
         lockedAt: data.locked_at ?? null,
@@ -255,6 +256,44 @@ export function computeEquityCurve(
         });
         return { date: label, equity: Number(equity.toFixed(2)) };
     });
+}
+
+export function computeBrokerSummary(
+    account: { name: string; balance: number },
+    trades: Trade[]
+): BrokerSummary {
+    const byDate = new Map<string, number>();
+    for (const t of trades) byDate.set(t.date, (byDate.get(t.date) ?? 0) + t.pnl);
+    const days = Array.from(byDate.keys()).sort().map((d) => byDate.get(d)!);
+
+    let equity = account.balance;
+    let peak = equity;
+    let maxDrawdown = 0;
+    let maxDrawdownPct = 0;
+    for (const pnl of days) {
+        equity += pnl;
+        if (equity > peak) peak = equity;
+        const dd = peak - equity;
+        if (dd > maxDrawdown) {
+            maxDrawdown = dd;
+            maxDrawdownPct = peak > 0 ? (dd / peak) * 100 : 0;
+        }
+    }
+
+    const netPnl = days.reduce((s, p) => s + p, 0);
+    return {
+        accountName: account.name,
+        startingBalance: account.balance,
+        currentBalance: account.balance + netPnl,
+        netPnl,
+        returnPct: account.balance > 0 ? (netPnl / account.balance) * 100 : 0,
+        bestDay: days.length ? Math.max(...days) : 0,
+        worstDay: days.length ? Math.min(...days) : 0,
+        maxDrawdown,
+        maxDrawdownPct,
+        tradingDays: days.length,
+        winningDays: days.filter((p) => p > 0).length,
+    };
 }
 
 export function computeSessionPnl(trades: Trade[]): SessionPnl[] {

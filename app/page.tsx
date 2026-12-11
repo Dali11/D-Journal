@@ -8,6 +8,7 @@ import DailyPnlCalendarCard from "@/components/DailyPnlCalendarCard";
 import WeeklyAnalytics from "@/components/WeeklyAnalytics";
 import DailyReviewBar from "@/components/DailyReviewBar";
 import AccountResultBanner from "@/components/AccountResultBanner";
+import BrokerSummaryPanel from "@/components/BrokerSummaryPanel";
 import { resolveRange } from "@/lib/reportRange";
 import {
   getAccounts,
@@ -21,6 +22,7 @@ import {
   computeSetupWinRates,
   computeDailyPnlCalendar,
   computeAccountSummary,
+  computeBrokerSummary,
   computeAccountBreakdown,
   computeHeadline,
   detectAccountResult,
@@ -112,9 +114,15 @@ export default async function DashboardPage({
   const sessionPnl = computeSessionPnl(trades);
   const dayOfWeekPnl = computeDayOfWeekPnl(trades);
   const setupWinRates = computeSetupWinRates(trades);
+  const isBroker = account.stage === "live";
   const accountSummary = computeAccountSummary(accountRules, allTrades);
+  const brokerSummary = computeBrokerSummary(
+    { name: account.name, balance: accountRules.balance },
+    allTrades
+  );
   const headline = computeHeadline(trades, rangeStartBalance);
-  const detectedResult = accountRules.locked ? null : detectAccountResult(accountRules, allTrades);
+  // Pass/fail detection is for prop-firm challenges only.
+  const detectedResult = isBroker || accountRules.locked ? null : detectAccountResult(accountRules, allTrades);
   const dailyPnlCalendar = computeDailyPnlCalendar(
     allTrades,
     threeWeeksAgo.toISOString().slice(0, 10),
@@ -129,17 +137,23 @@ export default async function DashboardPage({
         <PageHeader accounts={accounts} activeAccountId={account.id} allowAll range={range} />
         <StatBar headline={headline} performanceStats={performanceStats} />
 
-        <AccountResultBanner
-          accountId={account.id}
-          accountName={account.name}
-          locked={accountRules.locked}
-          status={accountRules.status}
-          lockedAt={accountRules.lockedAt}
-          detectedResult={detectedResult}
-        />
+        {!isBroker && (
+          <AccountResultBanner
+            accountId={account.id}
+            accountName={account.name}
+            locked={accountRules.locked}
+            status={accountRules.status}
+            lockedAt={accountRules.lockedAt}
+            detectedResult={detectedResult}
+          />
+        )}
 
         <div className="mx-6 mt-6 lg:mx-8">
-          <RightPanel accountSummary={accountSummary} dailyPnlCalendar={dailyPnlCalendar} />
+          {isBroker ? (
+            <BrokerSummaryPanel summary={brokerSummary} dailyPnlCalendar={dailyPnlCalendar} />
+          ) : (
+            <RightPanel accountSummary={accountSummary} dailyPnlCalendar={dailyPnlCalendar} />
+          )}
         </div>
 
         <WeeklyAnalytics

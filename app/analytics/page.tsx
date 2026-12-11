@@ -35,7 +35,7 @@ export default async function AnalyticsPage({
 
     const isAll = accountIdParam === "all";
     const activeAccount = accounts.find((a) => a.id === accountIdParam) ?? (isAll ? null : accounts[0]);
-    const stageFilter = isAll && (stageParam === "eval" || stageParam === "funded") ? stageParam : "all";
+    const stageFilter = isAll && (stageParam === "eval" || stageParam === "funded" || stageParam === "live") ? stageParam : "all";
 
     const allTrades = isAll ? await getTrades() : await getTrades({ accountId: activeAccount!.id });
 
@@ -86,21 +86,21 @@ export default async function AnalyticsPage({
                         <h1 className="text-xl font-medium tracking-tight">Analytics</h1>
                         <p className="mt-1 text-sm text-ink-muted">
                             {isAll ? "All accounts" : activeAccount!.name}
-                            {isAll && stageFilter !== "all" ? ` · ${stageFilter === "eval" ? "Eval" : "Funded"} only` : ""} ·{" "}
+                            {isAll && stageFilter !== "all" ? ` · ${stageFilter === "eval" ? "Eval" : stageFilter === "funded" ? "Funded" : "Live"} only` : ""} ·{" "}
                             {trades.length} trade{trades.length === 1 ? "" : "s"} all-time
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                         {isAll && (
                             <div className="flex items-center gap-1 rounded-lg border border-border bg-surface p-1 text-sm">
-                                {(["all", "eval", "funded"] as const).map((s) => (
+                                {(["all", "eval", "funded", "live"] as const).map((s) => (
                                     <a
                                         key={s}
                                         href={`/analytics?account=all${s === "all" ? "" : `&stage=${s}`}`}
                                         className={`rounded-md px-3 py-1.5 capitalize ${stageFilter === s ? "bg-accent/15 text-accent" : "text-ink-secondary hover:text-ink-primary"
                                             }`}
                                     >
-                                        {s === "all" ? "All" : s === "eval" ? "Eval" : "Funded"}
+                                        {s === "all" ? "All" : s === "eval" ? "Eval" : s === "funded" ? "Funded" : "Live"}
                                     </a>
                                 ))}
                             </div>

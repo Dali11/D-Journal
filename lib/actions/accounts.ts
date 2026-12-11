@@ -34,12 +34,15 @@ export async function createAccount(
     const name = str(formData, "name");
     const balance = num(formData, "balance");
     const color = str(formData, "color") ?? "#0B1A8C";
-    const stage = str(formData, "stage") === "funded" ? "funded" : "eval";
-    const consistencyRule = num(formData, "consistencyRule") ?? 40;
-    const profitTarget = num(formData, "profitTarget") ?? 0;
-    const maxDailyLoss = num(formData, "maxDailyLoss") ?? 0;
-    const maxDrawdown = num(formData, "maxDrawdown") ?? 0;
-    const drawdownType = str(formData, "drawdownType") === "intraday" ? "intraday" : "eod";
+    // Two kinds of account: a prop-firm account (eval or funded, with rules)
+    // or a broker live account (no prop-firm rules).
+    const isBroker = str(formData, "kind") === "broker";
+    const stage = isBroker ? "live" : str(formData, "stage") === "funded" ? "funded" : "eval";
+    const consistencyRule = isBroker ? 0 : num(formData, "consistencyRule") ?? 40;
+    const profitTarget = isBroker ? 0 : num(formData, "profitTarget") ?? 0;
+    const maxDailyLoss = isBroker ? 0 : num(formData, "maxDailyLoss") ?? 0;
+    const maxDrawdown = isBroker ? 0 : num(formData, "maxDrawdown") ?? 0;
+    const drawdownType = !isBroker && str(formData, "drawdownType") === "intraday" ? "intraday" : "eod";
 
     if (!name) return { error: "Please enter an account name." };
     if (balance === null) return { error: "Please enter a starting balance." };

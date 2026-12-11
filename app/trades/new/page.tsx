@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Sidebar from "@/components/Sidebar";
 import NewTradeForm from "@/components/NewTradeForm";
 import { getAccounts, getSetups } from "@/lib/queries";
@@ -17,8 +18,14 @@ export default async function NewTradePage() {
 
                 <div className="mx-6 mt-6 lg:mx-8">
                     {accounts.length === 0 ? (
-                        <div className="rounded-xl border border-border bg-surface p-6 text-sm text-ink-muted">
-                            You need at least one account before logging a trade. Add one in Supabase first.
+                        <div className="rounded-xl border border-border bg-surface p-6">
+                            <p className="text-sm text-ink-muted">Add an account first, then you can log trades.</p>
+                            <Link
+                                href="/accounts/new"
+                                className="mt-4 inline-flex rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-hover"
+                            >
+                                Add account
+                            </Link>
                         </div>
                     ) : (
                         <NewTradeForm accounts={accounts} setups={setups} />
