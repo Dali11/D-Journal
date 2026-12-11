@@ -29,7 +29,7 @@ export default function LoginForm({ redirectTo }: { redirectTo: string }) {
             </form>
 
             <p className="mt-8 text-sm text-ink-muted">
-                New to Trade Journal?{" "}
+                New to CITADEL?{" "}
                 <Link
                     href="/signup"
                     className="rounded font-medium text-accent outline-none hover:text-accent-hover hover:underline focus-visible:ring-2 focus-visible:ring-accent/40"

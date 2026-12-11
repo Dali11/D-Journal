@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import JournalPreview from "./JournalPreview";
+import CitadelLogo from "@/components/CitadelLogo";
 
 export default function AuthShell({
     title,
@@ -18,18 +19,7 @@ export default function AuthShell({
                     href="/"
                     className="flex w-fit items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                 >
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-dim">
-                        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true">
-                            <polyline
-                                points="3,17 9,11 13,15 21,6"
-                                stroke="#8E80F5"
-                                strokeWidth="2.5"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                        </svg>
-                    </span>
-                    <span className="text-[15px] font-semibold text-ink-primary">Trade Journal</span>
+                    <CitadelLogo className="h-9 w-auto text-accent" />
                 </Link>
 
                 <div className="flex flex-1 items-center">
@@ -47,7 +37,7 @@ export default function AuthShell({
                 aria-hidden="true"
                 className="relative hidden items-center justify-center overflow-hidden border-l border-border bg-surface lg:flex"
                 style={{
-                    backgroundImage: "radial-gradient(#1E2532 1px, transparent 1px)",
+                    backgroundImage: "radial-gradient(#C9D1E3 1px, transparent 1px)",
                     backgroundSize: "24px 24px",
                 }}
             >

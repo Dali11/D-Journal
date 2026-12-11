@@ -1,5 +1,7 @@
 import type { Config } from "tailwindcss";
 
+// CITADEL brand palette (from citadelgroupafrica.com):
+// white canvas, royal/navy blue as the single brand colour.
 const config: Config = {
   darkMode: "class",
   content: [
@@ -9,36 +11,40 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: "#0A0D13",
+        canvas: "#F4F6FB",
         surface: {
-          DEFAULT: "#10141D",
-          raised: "#141926",
-          hover: "#1A2030",
+          DEFAULT: "#FFFFFF",
+          raised: "#F8FAFD",
+          hover: "#EDF1F9",
         },
         border: {
-          DEFAULT: "#1E2532",
-          strong: "#2A3244",
+          DEFAULT: "#E2E7F1",
+          strong: "#C9D1E3",
         },
         ink: {
-          primary: "#EDEFF3",
-          secondary: "#9098AB",
-          muted: "#5B6478",
+          primary: "#0B1340",
+          secondary: "#4A5470",
+          muted: "#7A839A",
         },
         accent: {
-          DEFAULT: "#7C6CF2",
-          hover: "#8E80F5",
-          dim: "#2B2748",
+          DEFAULT: "#0B1A8C",
+          hover: "#1428B0",
+          dim: "#E3E8FA",
         },
-        profit: "#2FD68A",
-        loss: "#F5566B",
-        warn: "#F2AA4C",
+        brand: {
+          DEFAULT: "#0B1A8C",
+          navy: "#012B7F",
+        },
+        profit: "#0F9D63",
+        loss: "#D93A4F",
+        warn: "#C9820F",
       },
       fontFamily: {
         sans: ["var(--font-sans)", "sans-serif"],
         mono: ["var(--font-mono)", "monospace"],
       },
       boxShadow: {
-        card: "0 1px 0 0 rgba(255,255,255,0.02) inset",
+        card: "0 1px 2px 0 rgba(11,19,64,0.06)",
       },
       borderRadius: {
         xl: "14px",

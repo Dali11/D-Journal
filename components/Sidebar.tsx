@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { Account } from "@/lib/types";
 import { formatUsd } from "@/lib/format";
+import CitadelLogo from "@/components/CitadelLogo";
 
 const navItems = [
   { label: "Dashboard", icon: LayoutDashboard, href: "/" },
@@ -37,14 +38,11 @@ export default function Sidebar({ accounts }: { accounts: Account[] }) {
 
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-border bg-canvas lg:flex print:hidden">
-      <div className="flex items-center gap-3 px-6 py-6">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/15 text-accent">
-          <BarChart3 size={18} />
-        </div>
-        <div>
-          <p className="text-sm font-medium leading-none">Trade Journal</p>
-          <p className="mt-1 text-xs text-ink-muted">Perform. Review. Improve.</p>
-        </div>
+      <div className="px-6 py-6">
+        <CitadelLogo className="h-9 w-auto text-accent" />
+        <p className="mt-2 text-[11px] font-medium uppercase tracking-[0.18em] text-ink-muted">
+          Trading Journal
+        </p>
       </div>
 
       <nav className="flex flex-col gap-1 px-3">

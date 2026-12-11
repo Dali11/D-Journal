@@ -9,7 +9,7 @@ export default async function LoginPage({
     const params = await searchParams;
 
     return (
-        <AuthShell title="Welcome back" subtitle="Log in to your trade journal.">
+        <AuthShell title="Welcome back" subtitle="Log in to your CITADEL trading journal.">
             <LoginForm redirectTo={params.redirectTo ?? "/"} />
         </AuthShell>
     );
