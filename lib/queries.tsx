@@ -76,6 +76,8 @@ function mapAccountRow(row: any): Account {
         balance: Number(row.balance),
         color: row.color,
         stage: row.stage ?? "eval",
+        market: row.market === "cfd" ? "cfd" : "futures",
+        drawdownType: row.drawdown_type === "intraday" ? "intraday" : "eod",
         status: row.status ?? "active",
         locked: row.locked ?? false,
         lockedAt: row.locked_at ?? null,

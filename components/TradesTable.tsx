@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import type { Account, Trade } from "@/lib/types";
-import { formatUsd, pnlColor } from "@/lib/format";
+import { formatUsd, pnlColor, quantityName } from "@/lib/format";
 
 export default function TradesTable({
     trades,
@@ -13,6 +13,9 @@ export default function TradesTable({
 }) {
     const router = useRouter();
     const accountName = (id: string) => accounts.find((a) => a.id === id)?.name ?? "Unknown";
+    // Column title: "Lots" for CFD-only lists, "Contracts" for futures-only, "Qty" when mixed.
+    const markets = new Set(trades.map((t) => accounts.find((a) => a.id === t.accountId)?.market ?? "futures"));
+    const qtyHeader = markets.size > 1 ? "Qty" : quantityName(markets.has("cfd") ? "cfd" : "futures");
 
     return (
         <div className="overflow-x-auto rounded-xl border border-border bg-surface">
@@ -23,7 +26,7 @@ export default function TradesTable({
                         <th className="px-4 py-3 font-medium">Account</th>
                         <th className="px-4 py-3 font-medium">Instrument</th>
                         <th className="px-4 py-3 font-medium">Direction</th>
-                        <th className="px-4 py-3 font-medium text-right">Contracts</th>
+                        <th className="px-4 py-3 font-medium text-right">{qtyHeader}</th>
                         <th className="px-4 py-3 font-medium text-right">Entry</th>
                         <th className="px-4 py-3 font-medium text-right">Exit</th>
                         <th className="px-4 py-3 font-medium text-right">R:R</th>

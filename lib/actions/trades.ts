@@ -68,7 +68,7 @@ export async function createTrade(
     if (!direction) {
         return { error: "Please select a direction." };
     }
-    if (contracts === null) return { error: "Please enter contracts." };
+    if (contracts === null) return { error: "Please enter the size (contracts or lots)." };
     if (entryPrice === null) return { error: "Please enter an entry price." };
     if (exitPrice === null) return { error: "Please enter an exit price." };
     if (pnl === null) return { error: "Please enter the trade P&L." };
@@ -245,7 +245,7 @@ export async function updateTrade(
     if (!date) return { error: "Please enter a date." };
     if (!instrument) return { error: "Please enter an instrument." };
     if (!direction) return { error: "Please select a direction." };
-    if (contracts === null) return { error: "Please enter contracts." };
+    if (contracts === null) return { error: "Please enter the size (contracts or lots)." };
     if (entryPrice === null) return { error: "Please enter an entry price." };
     if (exitPrice === null) return { error: "Please enter an exit price." };
     if (pnl === null) return { error: "Please enter the trade P&L." };
@@ -296,6 +296,22 @@ export async function updateTrade(
         fomo: enumStr(formData, "fomo", ["Yes", "No"] as const),
         notes: str(formData, "notes"),
     };
+
+    // The form no longer shows every field. Leave a column alone (keep its saved
+    // value) when its input wasn't submitted, instead of blanking it out.
+    const formKeys: Record<string, string> = {
+        instrument_label: "instrumentLabel", session_time: "sessionTime", entry_time: "entryTime",
+        exit_time: "exitTime", risk_usd: "riskUsd", risk_pts: "riskPts", reward_usd: "rewardUsd",
+        reward_pts: "rewardPts", rr_achieved: "rrAchieved", intraday_low: "intradayLow",
+        a_plus_setup: "aPlusSetup", trend_direction: "trendDirection", htf_bias: "htfBias",
+        entry_confirmation: "entryConfirmation", news_nearby: "newsNearby",
+        confidence_before: "confidenceBefore", emotions_before: "emotionsBefore",
+        emotions_after: "emotionsAfter", followed_plan: "followedPlan", revenge_trade: "revengeTrade",
+        fomo: "fomo",
+    };
+    for (const [column, key] of Object.entries(formKeys)) {
+        if (!formData.has(key)) delete updatePayload[column];
+    }
 
     // Only overwrite screenshots if a new file was actually uploaded — leave
     // the existing image alone otherwise.

@@ -4,6 +4,8 @@ export type YesNo = "Yes" | "No";
 
 // "eval" / "funded" = prop-firm accounts, "live" = broker live account.
 export type AccountStage = "eval" | "funded" | "live";
+// What the account trades: futures (contracts) or CFDs (lots).
+export type AccountMarket = "futures" | "cfd";
 export type AccountStatus = "active" | "passed" | "failed";
 export type AccountResult = "passed" | "failed" | null;
 
@@ -13,6 +15,8 @@ export interface Account {
   balance: number;
   color: string;
   stage: AccountStage;
+  market: AccountMarket;
+  drawdownType: DrawdownType;
   status: AccountStatus;
   locked: boolean;
   lockedAt: string | null;

@@ -101,6 +101,11 @@ function SidebarContent({
                 >
                   {a.stage === "funded" ? "Funded" : a.stage === "live" ? "Live" : "Eval"}
                 </span>
+                {a.market === "cfd" && (
+                  <span className="shrink-0 rounded bg-surface-hover px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-ink-secondary">
+                    CFD
+                  </span>
+                )}
                 {a.status !== "active" && (
                   <span
                     className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] uppercase tracking-wide ${a.status === "passed" ? "bg-profit/15 text-profit" : "bg-loss/15 text-loss"
