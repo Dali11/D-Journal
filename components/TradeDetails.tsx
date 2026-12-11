@@ -99,19 +99,11 @@ export default function TradeDetails({
           <Field label="Instrument">
             <div className="flex items-center gap-2">
               <span className="num text-sm">{trade.instrument}</span>
-              {trade.instrumentLabel && (
-                <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-medium text-accent">
-                  {trade.instrumentLabel}
-                </span>
-              )}
             </div>
           </Field>
           <Field label="Session">
             <div className={pillClass}>
               {trade.session}
-              {trade.sessionTime && (
-                <span className="ml-2 text-xs text-ink-muted">{trade.sessionTime}</span>
-              )}
             </div>
           </Field>
           <Field label="Entry time">

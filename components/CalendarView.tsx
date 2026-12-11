@@ -10,6 +10,13 @@ import { formatQuantity, formatUsd, pnlColor } from "@/lib/format";
 
 const weekdayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+// Short P&L for narrow phone cells: +250, -1.2k (no cents).
+function compactUsd(n: number) {
+    const abs = Math.abs(n);
+    const body = abs >= 1000 ? `${(abs / 1000).toFixed(abs >= 10000 ? 0 : 1)}k` : String(Math.round(abs));
+    return `${n > 0 ? "+" : n < 0 ? "-" : ""}${body}`;
+}
+
 function StatRow({ label, value, valueClass = "" }: { label: string; value: string; valueClass?: string }) {
     return (
         <div className="flex items-center justify-between py-2 text-sm">
@@ -55,19 +62,19 @@ export default function CalendarView({
     return (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_340px]">
             {/* Month grid */}
-            <div className="rounded-xl border border-border bg-surface p-6">
-                <div className="grid grid-cols-7 gap-2 text-center text-xs text-ink-muted">
+            <div className="rounded-xl border border-border bg-surface p-2 sm:p-6">
+                <div className="grid grid-cols-7 gap-1 text-center text-[10px] sm:gap-2 sm:text-xs text-ink-muted">
                     {weekdayLabels.map((d) => (
                         <span key={d}>{d}</span>
                     ))}
                 </div>
 
-                <div className="mt-2 flex flex-col gap-2">
+                <div className="mt-2 flex flex-col gap-1 sm:gap-2">
                     {weeks.map((week, i) => (
-                        <div key={i} className="grid grid-cols-7 gap-2">
+                        <div key={i} className="grid grid-cols-7 gap-1 sm:gap-2">
                             {week.map((cell, j) => {
                                 if (!cell.date) {
-                                    return <div key={j} className="h-24 rounded-lg" />;
+                                    return <div key={j} className="h-16 rounded-lg sm:h-24" />;
                                 }
                                 const isSelected = cell.date === selectedDate;
                                 const hasData = cell.pnl !== null;
@@ -77,7 +84,7 @@ export default function CalendarView({
                                         key={cell.date}
                                         type="button"
                                         onClick={() => setSelectedDate(isSelected ? null : cell.date)}
-                                        className={`relative flex h-24 flex-col items-start justify-between rounded-lg border p-2 text-left transition-colors ${isSelected
+                                        className={`relative flex h-16 min-w-0 flex-col items-start justify-between overflow-hidden rounded-lg border p-1 text-left transition-colors sm:h-24 sm:p-2 ${isSelected
                                             ? "border-accent bg-accent/10"
                                             : cell.isToday
                                                 ? "border-accent/60 bg-canvas"
@@ -86,7 +93,7 @@ export default function CalendarView({
                                     >
                                         {hasAnalysis && (
                                             <span
-                                                className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-accent"
+                                                className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-accent sm:right-2 sm:top-2"
                                                 title="Daily analysis saved"
                                             />
                                         )}
@@ -94,12 +101,15 @@ export default function CalendarView({
                                             {cell.day}
                                         </span>
                                         {hasData ? (
-                                            <div className="w-full">
-                                                <p className={`num text-sm font-medium ${pnlColor(cell.pnl!)}`}>
-                                                    {formatUsd(cell.pnl!, { sign: true })}
+                                            <div className="w-full min-w-0">
+                                                <p className={`num truncate text-[11px] font-medium leading-tight sm:text-sm ${pnlColor(cell.pnl!)}`}>
+                                                    <span className="sm:hidden">{compactUsd(cell.pnl!)}</span>
+                                                    <span className="hidden sm:inline">{formatUsd(cell.pnl!, { sign: true })}</span>
                                                 </p>
-                                                <p className="text-[10px] text-ink-muted">
-                                                    {cell.tradeCount} trade{cell.tradeCount === 1 ? "" : "s"}
+                                                <p className="truncate text-[9px] text-ink-muted sm:text-[10px]">
+                                                    {cell.tradeCount}
+                                                    <span className="hidden sm:inline"> trade{cell.tradeCount === 1 ? "" : "s"}</span>
+                                                    <span className="sm:hidden">t</span>
                                                 </p>
                                             </div>
                                         ) : (

@@ -110,14 +110,8 @@ export default function EditTradeForm({
                     <Field label="Instrument">
                         <input name="instrument" defaultValue={trade.instrument} className={inputClass} required />
                     </Field>
-                    <Field label="Instrument label">
-                        <input name="instrumentLabel" defaultValue={trade.instrumentLabel} className={inputClass} />
-                    </Field>
                     <Field label="Session">
                         <input name="session" defaultValue={trade.session} className={inputClass} />
-                    </Field>
-                    <Field label="Session time">
-                        <input name="sessionTime" defaultValue={trade.sessionTime} className={inputClass} />
                     </Field>
                     <Field label="Entry time">
                         <input type="time" step="1" name="entryTime" defaultValue={trade.entryTime} className={inputClass} />
@@ -160,16 +154,6 @@ export default function EditTradeForm({
                     </Field>
                     <Field label="P&L (USD)">
                         <input type="number" name="pnl" step="0.01" defaultValue={trade.pnl} className={inputClass} required />
-                    </Field>
-                    <Field label="Intraday low (USD)">
-                        <input
-                            type="number"
-                            name="intradayLow"
-                            step="0.01"
-                            defaultValue={trade.intradayLow ?? ""}
-                            placeholder="Only if worse than close"
-                            className={inputClass}
-                        />
                     </Field>
                 </SectionCard>
 

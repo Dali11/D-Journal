@@ -77,17 +77,12 @@ export default function TradeReviewCard({
             </div>
 
             {/* Stat strip */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                 <StatChip label="Entry" value={String(trade.entryPrice)} />
                 <StatChip label="Exit" value={String(trade.exitPrice)} />
                 <StatChip label={quantityName(account?.market)} value={String(trade.contracts)} />
                 <StatChip label="Risk" value={formatUsd(trade.riskUsd)} valueClass="text-loss" />
                 <StatChip label="Reward" value={formatUsd(trade.rewardUsd)} valueClass="text-profit" />
-                <StatChip
-                    label="Intraday low"
-                    value={trade.intradayLow !== null ? formatUsd(trade.intradayLow, { sign: true }) : "—"}
-                    valueClass={trade.intradayLow !== null ? "text-loss" : "text-ink-muted"}
-                />
             </div>
 
             {/* Setup context */}

@@ -45,9 +45,6 @@ export default function TradesTable({
                             <td className="px-4 py-3 text-ink-secondary">{accountName(t.accountId)}</td>
                             <td className="px-4 py-3">
                                 <span className="num">{t.instrument}</span>
-                                {t.instrumentLabel && (
-                                    <span className="ml-2 text-xs text-ink-muted">{t.instrumentLabel}</span>
-                                )}
                             </td>
                             <td className="px-4 py-3">
                                 <span
