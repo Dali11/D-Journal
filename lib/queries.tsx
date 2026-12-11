@@ -817,3 +817,19 @@ export function detectAccountResult(
     if (summary.payoutEligible) return "passed";
     return null;
 }
+// Current run of consecutive trading days that closed green (net P&L > 0
+// across all accounts), counting back from the most recent trading day.
+// A flat or losing day ends the run. Days without trades are skipped.
+export async function getWinningDayStreak(): Promise<number> {
+    const userId = await requireUserId();
+    const rows = await query(
+        "select date, sum(pnl) as pnl from trades where user_id = $1 group by date order by date desc",
+        [userId]
+    );
+    let streak = 0;
+    for (const row of rows) {
+        if (Number(row.pnl) > 0) streak += 1;
+        else break;
+    }
+    return streak;
+}

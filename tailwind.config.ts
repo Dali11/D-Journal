@@ -1,9 +1,12 @@
 import type { Config } from "tailwindcss";
 
-// CITADEL brand palette (from citadelgroupafrica.com):
-// white canvas, royal/navy blue as the single brand colour.
+// CITADEL brand palette (from citadelgroupafrica.com).
+// Colours are CSS variables (see app/globals.css) so the app can switch between
+// the white "light" theme and the "navy" theme at runtime.
+const c = (name: string) => `rgb(var(--c-${name}) / <alpha-value>)`;
+
 const config: Config = {
-  darkMode: "class",
+  darkMode: ["selector", '[data-theme="navy"]'],
   content: [
     "./app/**/*.{ts,tsx}",
     "./components/**/*.{ts,tsx}",
@@ -11,33 +14,30 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: "#F4F6FB",
+        canvas: c("canvas"),
         surface: {
-          DEFAULT: "#FFFFFF",
-          raised: "#F8FAFD",
-          hover: "#EDF1F9",
+          DEFAULT: c("surface"),
+          raised: c("surface-raised"),
+          hover: c("surface-hover"),
         },
         border: {
-          DEFAULT: "#E2E7F1",
-          strong: "#C9D1E3",
+          DEFAULT: c("border"),
+          strong: c("border-strong"),
         },
         ink: {
-          primary: "#0B1340",
-          secondary: "#4A5470",
-          muted: "#7A839A",
+          primary: c("ink-primary"),
+          secondary: c("ink-secondary"),
+          muted: c("ink-muted"),
         },
         accent: {
-          DEFAULT: "#0B1A8C",
-          hover: "#1428B0",
-          dim: "#E3E8FA",
+          DEFAULT: c("accent"),
+          hover: c("accent-hover"),
+          dim: c("accent-dim"),
         },
-        brand: {
-          DEFAULT: "#0B1A8C",
-          navy: "#012B7F",
-        },
-        profit: "#0F9D63",
-        loss: "#D93A4F",
-        warn: "#C9820F",
+        logo: c("logo"),
+        profit: c("profit"),
+        loss: c("loss"),
+        warn: c("warn"),
       },
       fontFamily: {
         sans: ["var(--font-sans)", "sans-serif"],

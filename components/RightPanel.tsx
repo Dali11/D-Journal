@@ -10,12 +10,12 @@ function ConsistencyRing({ pct, rule, totalProfit }: { pct: number; rule: number
   const hasData = totalProfit > 0;
   const withinRule = hasData && pct <= rule;
   const offset = c - (Math.min(hasData ? pct : 0, 100) / 100) * c;
-  const strokeColor = !hasData ? "#7A839A" : withinRule ? "#0F9D63" : "#D93A4F";
+  const strokeColor = !hasData ? "rgb(var(--c-ink-muted))" : withinRule ? "rgb(var(--c-profit))" : "rgb(var(--c-loss))";
 
   return (
     <div className="relative flex h-28 w-28 items-center justify-center">
       <svg width="112" height="112" viewBox="0 0 112 112" className="-rotate-90">
-        <circle cx="56" cy="56" r={r} stroke="#E2E7F1" strokeWidth="9" fill="none" />
+        <circle cx="56" cy="56" r={r} stroke="rgb(var(--c-border))" strokeWidth="9" fill="none" />
         <circle
           cx="56"
           cy="56"
