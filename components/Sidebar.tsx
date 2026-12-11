@@ -11,7 +11,7 @@ export default async function Sidebar({ accounts }: { accounts: Account[] }) {
   try {
     const [streak, user] = await Promise.all([getWinningDayStreak(), getUser()]);
     winningStreak = streak;
-    userName = user?.name || user?.email || null;
+    userName = user?.name || user?.username || null;
   } catch {
     // Streak / name are niceties — never break page rendering over them.
   }

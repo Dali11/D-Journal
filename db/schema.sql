@@ -11,8 +11,11 @@ create table if not exists "user" (
   "emailVerified" boolean not null default false,
   image text,
   "createdAt" timestamptz not null default now(),
-  "updatedAt" timestamptz not null default now()
+  "updatedAt" timestamptz not null default now(),
+  username text unique
 );
+-- Existing databases: add the login username column (users are seeded with scripts/seed-users.mjs).
+alter table "user" add column if not exists username text unique;
 
 create table if not exists "session" (
   id text primary key,
