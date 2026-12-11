@@ -5,7 +5,7 @@ import { getSessionCookie } from "better-auth/cookies";
 export async function middleware(request: NextRequest) {
     const hasSession = !!getSessionCookie(request);
     const path = request.nextUrl.pathname;
-    const isAuthPage = path.startsWith("/login") || path.startsWith("/signup");
+    const isAuthPage = path.startsWith("/login");
 
     if (!hasSession && !isAuthPage) {
         const url = request.nextUrl.clone();
