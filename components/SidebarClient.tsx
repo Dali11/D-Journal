@@ -18,11 +18,13 @@ import {
   Plus,
   Menu,
   X,
+  LogOut,
 } from "lucide-react";
 import type { Account } from "@/lib/types";
 import { formatUsd } from "@/lib/format";
 import CitadelLogo from "@/components/CitadelLogo";
 import ThemeToggle from "@/components/ThemeToggle";
+import { signOut } from "@/app/actions/auth";
 
 const navItems = [
   { label: "Dashboard", icon: LayoutDashboard, href: "/" },
@@ -37,7 +39,15 @@ const navItems = [
   { label: "Notes", icon: StickyNote, href: "/notes" },
 ];
 
-function SidebarContent({ accounts, winningStreak }: { accounts: Account[]; winningStreak: number }) {
+function SidebarContent({
+  accounts,
+  winningStreak,
+  userName,
+}: {
+  accounts: Account[];
+  winningStreak: number;
+  userName: string | null;
+}) {
   const pathname = usePathname();
 
   return (
@@ -120,6 +130,18 @@ function SidebarContent({ accounts, winningStreak }: { accounts: Account[]; winn
 
       <div className="mt-auto flex flex-col gap-3 p-4">
         <ThemeToggle showLabel className="w-full justify-center" />
+        <form action={signOut}>
+          <button
+            type="submit"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-2 text-sm text-ink-secondary transition-colors hover:border-loss/40 hover:text-loss"
+          >
+            <LogOut size={16} />
+            <span>Log out</span>
+          </button>
+          {userName && (
+            <p className="mt-2 truncate text-center text-xs text-ink-muted">{userName}</p>
+          )}
+        </form>
         <div className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4">
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-warn/15 text-warn">
             <Flame size={18} />
@@ -139,9 +161,11 @@ function SidebarContent({ accounts, winningStreak }: { accounts: Account[]; winn
 export default function SidebarClient({
   accounts,
   winningStreak,
+  userName,
 }: {
   accounts: Account[];
   winningStreak: number;
+  userName: string | null;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -205,14 +229,14 @@ export default function SidebarClient({
             >
               <X size={20} />
             </button>
-            <SidebarContent accounts={accounts} winningStreak={winningStreak} />
+            <SidebarContent accounts={accounts} winningStreak={winningStreak} userName={userName} />
           </aside>
         </div>
       )}
 
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-border bg-surface lg:flex print:hidden">
-        <SidebarContent accounts={accounts} winningStreak={winningStreak} />
+        <SidebarContent accounts={accounts} winningStreak={winningStreak} userName={userName} />
       </aside>
     </>
   );
