@@ -45,12 +45,12 @@ function WinRateRing({ pct }: { pct: number }) {
   const offset = c - (Math.min(pct, 100) / 100) * c;
   return (
     <svg width="56" height="56" viewBox="0 0 56 56" className="-rotate-90">
-      <circle cx="28" cy="28" r={r} stroke="#E2E7F1" strokeWidth="6" fill="none" />
+      <circle cx="28" cy="28" r={r} stroke="rgb(var(--c-border))" strokeWidth="6" fill="none" />
       <circle
         cx="28"
         cy="28"
         r={r}
-        stroke="#0F9D63"
+        stroke="rgb(var(--c-profit))"
         strokeWidth="6"
         fill="none"
         strokeDasharray={c}
@@ -98,7 +98,7 @@ export default function StatBar({
               {headline.totalPnlPct}%
             </p>
           </div>
-          <Sparkline color="#0F9D63" />
+          <Sparkline color="rgb(var(--c-profit))" />
         </div>
       </Card>
 
@@ -133,7 +133,7 @@ export default function StatBar({
             </p>
             <p className="num mt-1 text-xs text-ink-muted">{headline.bestDayDate || "—"}</p>
           </div>
-          <Sparkline color="#0F9D63" />
+          <Sparkline color="rgb(var(--c-profit))" />
         </div>
       </Card>
 

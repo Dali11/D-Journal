@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -15,10 +16,13 @@ import {
   StickyNote,
   Flame,
   Plus,
+  Menu,
+  X,
 } from "lucide-react";
 import type { Account } from "@/lib/types";
 import { formatUsd } from "@/lib/format";
 import CitadelLogo from "@/components/CitadelLogo";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const navItems = [
   { label: "Dashboard", icon: LayoutDashboard, href: "/" },
@@ -33,13 +37,13 @@ const navItems = [
   { label: "Notes", icon: StickyNote, href: "/notes" },
 ];
 
-export default function Sidebar({ accounts }: { accounts: Account[] }) {
+function SidebarContent({ accounts }: { accounts: Account[] }) {
   const pathname = usePathname();
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-border bg-canvas lg:flex print:hidden">
+    <>
       <div className="px-6 py-6">
-        <CitadelLogo className="h-9 w-auto text-accent" />
+        <CitadelLogo className="h-9 w-auto text-logo" />
         <p className="mt-2 text-[11px] font-medium uppercase tracking-[0.18em] text-ink-muted">
           Trading Journal
         </p>
@@ -114,7 +118,8 @@ export default function Sidebar({ accounts }: { accounts: Account[] }) {
         </div>
       </div>
 
-      <div className="mt-auto p-4">
+      <div className="mt-auto flex flex-col gap-3 p-4">
+        <ThemeToggle showLabel className="w-full justify-center" />
         <div className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4">
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-warn/15 text-warn">
             <Flame size={18} />
@@ -125,6 +130,82 @@ export default function Sidebar({ accounts }: { accounts: Account[] }) {
           </div>
         </div>
       </div>
-    </aside>
+    </>
+  );
+}
+
+export default function Sidebar({ accounts }: { accounts: Account[] }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+
+  // Close the drawer after navigating.
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  // Lock page scroll and allow Esc to close while the drawer is open.
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <>
+      {/* Mobile / tablet header */}
+      <header className="mobile-header fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-border bg-surface px-4 lg:hidden print:hidden">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label="Open menu"
+            aria-expanded={open}
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-primary hover:bg-surface-hover"
+          >
+            <Menu size={22} />
+          </button>
+          <Link href="/" aria-label="CITADEL home">
+            <CitadelLogo className="h-7 w-auto text-logo" />
+          </Link>
+        </div>
+        <ThemeToggle />
+      </header>
+
+      {/* Mobile drawer */}
+      {open && (
+        <div className="fixed inset-0 z-50 lg:hidden print:hidden">
+          <button
+            type="button"
+            aria-label="Close menu"
+            onClick={() => setOpen(false)}
+            className="absolute inset-0 bg-black/50"
+          />
+          <aside className="relative flex h-full w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-border bg-surface shadow-xl">
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Close menu"
+              className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-hover"
+            >
+              <X size={20} />
+            </button>
+            <SidebarContent accounts={accounts} />
+          </aside>
+        </div>
+      )}
+
+      {/* Desktop sidebar */}
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-border bg-surface lg:flex print:hidden">
+        <SidebarContent accounts={accounts} />
+      </aside>
+    </>
   );
 }

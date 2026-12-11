@@ -5,15 +5,75 @@
 :root {
   --font-sans: "Montserrat", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  /* Theme: CITADEL light (white) — default. Values are "R G B" triplets. */
+  --c-canvas: 244 246 251;
+  --c-surface: 255 255 255;
+  --c-surface-raised: 248 250 253;
+  --c-surface-hover: 237 241 249;
+  --c-border: 226 231 241;
+  --c-border-strong: 201 209 227;
+  --c-ink-primary: 11 19 64;
+  --c-ink-secondary: 74 84 112;
+  --c-ink-muted: 122 131 154;
+  --c-accent: 11 26 140;
+  --c-accent-hover: 20 40 176;
+  --c-accent-dim: 227 232 250;
+  --c-logo: 11 26 140;
+  --c-profit: 15 157 99;
+  --c-loss: 217 58 79;
+  --c-warn: 201 130 15;
+}
+
+/* Theme: CITADEL navy */
+:root[data-theme="navy"] {
+  --c-canvas: 6 17 56;
+  --c-surface: 11 27 77;
+  --c-surface-raised: 15 34 92;
+  --c-surface-hover: 21 43 112;
+  --c-border: 31 52 118;
+  --c-border-strong: 48 74 150;
+  --c-ink-primary: 238 242 252;
+  --c-ink-secondary: 160 175 214;
+  --c-ink-muted: 120 138 187;
+  --c-accent: 74 108 245;
+  --c-accent-hover: 99 130 250;
+  --c-accent-dim: 23 40 110;
+  --c-logo: 238 242 252;
+  --c-profit: 46 214 138;
+  --c-loss: 245 86 107;
+  --c-warn: 242 170 76;
 }
 
 html {
   color-scheme: light;
 }
+html[data-theme="navy"] {
+  color-scheme: dark;
+}
 
 body {
-  background-color: #f4f6fb;
-  color: #0b1340;
+  background-color: rgb(var(--c-canvas));
+  color: rgb(var(--c-ink-primary));
+  overflow-x: hidden;
+}
+
+/* Let page columns shrink inside their flex row so wide content (tables)
+   scrolls inside its own container instead of stretching the whole page. */
+main {
+  min-width: 0;
+}
+
+/* Room for the fixed mobile header (see Sidebar). */
+@media (max-width: 1023px) {
+  body:has(.mobile-header) {
+    padding-top: 3.5rem;
+  }
+}
+@media print {
+  body:has(.mobile-header) {
+    padding-top: 0;
+  }
 }
 
 /* Every P&L / stat figure in the app uses this: tabular numerals in the
@@ -30,7 +90,7 @@ body {
   height: 8px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #c9d1e3;
+  background: rgb(var(--c-border-strong));
   border-radius: 8px;
 }
 ::-webkit-scrollbar-track {

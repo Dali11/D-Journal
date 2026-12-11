@@ -53,7 +53,7 @@ export default function JournalPreview() {
                         strokeLinejoin="round"
                         strokeLinecap="round"
                     />
-                    <g className="fade-in-late" stroke="#FFFFFF" strokeWidth="2">
+                    <g className="fade-in-late" stroke="rgb(var(--c-surface))" strokeWidth="2">
                         <circle cx={POINTS[1]!.x} cy={POINTS[1]!.y} r="5" className="fill-profit" />
                         <circle cx={POINTS[2]!.x} cy={POINTS[2]!.y} r="5" className="fill-loss" />
                         <circle cx={POINTS[3]!.x} cy={POINTS[3]!.y} r="5" className="fill-profit" />
