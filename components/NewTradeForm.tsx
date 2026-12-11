@@ -69,7 +69,11 @@ function SubmitButton() {
 
 export default function NewTradeForm({ accounts, setups = [] }: { accounts: Account[]; setups?: Setup[] }) {
     const [state, formAction] = useFormState(createTrade, initialState);
-    const [extraSlots, setExtraSlots] = useState<{ id: number; defaultLabel: string }[]>([]);
+    const [extraSlots, setExtraSlots] = useState<{ id: number; defaultLabel: string }[]>([
+        { id: 1, defaultLabel: "Higher timeframe" },
+        { id: 2, defaultLabel: "Confirmation" },
+        { id: 3, defaultLabel: "Context" },
+    ]);
 
     function addSlot() {
         setExtraSlots((prev) => [...prev, { id: (prev.at(-1)?.id ?? 0) + 1, defaultLabel: "Additional" }]);
@@ -82,9 +86,6 @@ export default function NewTradeForm({ accounts, setups = [] }: { accounts: Acco
     // Labels and input steps follow the selected account's market (futures vs CFD).
     const [accountId, setAccountId] = useState(accounts.length === 1 ? accounts[0]!.id : "");
     const market = accounts.find((a) => a.id === accountId)?.market ?? "futures";
-    const selectedAccount = accounts.find((a) => a.id === accountId);
-    // Intraday low only matters for prop accounts with an intraday drawdown rule.
-    const showIntradayLow = !!selectedAccount && selectedAccount.stage !== "live" && selectedAccount.drawdownType === "intraday";
     const isCfd = market === "cfd";
     const priceStep = isCfd ? "any" : "0.01";
     const today = new Date().toISOString().slice(0, 10);
@@ -129,8 +130,28 @@ export default function NewTradeForm({ accounts, setups = [] }: { accounts: Acco
                             required
                         />
                     </Field>
+                    <Field label="Instrument label">
+                        <input
+                            name="instrumentLabel"
+                            placeholder={isCfd ? "e.g. Gold vs US Dollar" : "e.g. Micro E-mini NASDAQ-100"}
+                            className={inputClass}
+                        />
+                    </Field>
                     <Field label="Session">
                         <input name="session" placeholder="e.g. NY AM" className={inputClass} />
+                    </Field>
+                    <Field label="Session time">
+                        <input
+                            name="sessionTime"
+                            placeholder="e.g. 8:30 AM – 11:30 AM"
+                            className={inputClass}
+                        />
+                    </Field>
+                    <Field label="Entry time">
+                        <input type="time" step="1" name="entryTime" className={inputClass} />
+                    </Field>
+                    <Field label="Exit time">
+                        <input type="time" step="1" name="exitTime" className={inputClass} />
                     </Field>
                 </SectionCard>
 
@@ -162,23 +183,36 @@ export default function NewTradeForm({ accounts, setups = [] }: { accounts: Acco
                     <Field label="Exit price" required>
                         <input type="number" name="exitPrice" step={priceStep} className={inputClass} required />
                     </Field>
+                    <Field label="Risk (USD)">
+                        <input type="number" name="riskUsd" step="0.01" className={inputClass} />
+                    </Field>
+                    <Field label="Risk (pts)">
+                        <input type="number" name="riskPts" step="0.01" className={inputClass} />
+                    </Field>
+                    <Field label="Reward (USD)">
+                        <input type="number" name="rewardUsd" step="0.01" className={inputClass} />
+                    </Field>
+                    <Field label="Reward (pts)">
+                        <input type="number" name="rewardPts" step="0.01" className={inputClass} />
+                    </Field>
+                    <Field label="R:R achieved">
+                        <input type="number" name="rrAchieved" step="0.01" className={inputClass} />
+                    </Field>
                     <Field label="P&L (USD)" required>
                         <input type="number" name="pnl" step="0.01" className={inputClass} required />
                     </Field>
-                    {showIntradayLow && (
-                        <Field label="Intraday low (USD)">
-                            <input
-                                type="number"
-                                name="intradayLow"
-                                step="0.01"
-                                placeholder="Only if worse than close"
-                                className={inputClass}
-                            />
-                        </Field>
-                    )}
+                    <Field label="Intraday low (USD)">
+                        <input
+                            type="number"
+                            name="intradayLow"
+                            step="0.01"
+                            placeholder="Only if worse than close"
+                            className={inputClass}
+                        />
+                    </Field>
                 </SectionCard>
 
-                <SectionCard index={3} title="Review">
+                <SectionCard index={3} title="Setup checklist">
                     <Field label="Setup name">
                         <input
                             name="setup"
@@ -192,6 +226,43 @@ export default function NewTradeForm({ accounts, setups = [] }: { accounts: Acco
                             ))}
                         </datalist>
                     </Field>
+                    <Field label="A+ setup?">
+                        <select name="aPlusSetup" className={selectClass} defaultValue="">
+                            <option value="">—</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                    </Field>
+                    <Field label="Trend direction">
+                        <select name="trendDirection" className={selectClass} defaultValue="">
+                            <option value="">—</option>
+                            <option value="Uptrend">Uptrend</option>
+                            <option value="Downtrend">Downtrend</option>
+                            <option value="Range">Range</option>
+                        </select>
+                    </Field>
+                    <Field label="HTF bias">
+                        <select name="htfBias" className={selectClass} defaultValue="">
+                            <option value="">—</option>
+                            <option value="Bullish">Bullish</option>
+                            <option value="Bearish">Bearish</option>
+                            <option value="Neutral">Neutral</option>
+                        </select>
+                    </Field>
+                    <Field label="Entry confirmation">
+                        <select name="entryConfirmation" className={selectClass} defaultValue="">
+                            <option value="">—</option>
+                            <option value="Valid">Valid</option>
+                            <option value="Invalid">Invalid</option>
+                        </select>
+                    </Field>
+                    <Field label="News nearby?">
+                        <select name="newsNearby" className={selectClass} defaultValue="">
+                            <option value="">—</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                    </Field>
                     <Field label="Grade">
                         <select name="grade" className={selectClass} defaultValue="">
                             <option value="">—</option>
@@ -202,12 +273,45 @@ export default function NewTradeForm({ accounts, setups = [] }: { accounts: Acco
                             ))}
                         </select>
                     </Field>
+                </SectionCard>
+
+                <SectionCard index={4} title="Psychology">
+                    <Field label="Confidence before (1–10)">
+                        <input type="number" name="confidenceBefore" min="1" max="10" className={inputClass} />
+                    </Field>
+                    <Field label="Emotions before">
+                        <input name="emotionsBefore" placeholder="e.g. Calm, Focused" className={inputClass} />
+                    </Field>
+                    <Field label="Emotions after">
+                        <input name="emotionsAfter" placeholder="e.g. Satisfied" className={inputClass} />
+                    </Field>
+                    <Field label="Followed plan?">
+                        <select name="followedPlan" className={selectClass} defaultValue="">
+                            <option value="">—</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                    </Field>
+                    <Field label="Revenge trade?">
+                        <select name="revengeTrade" className={selectClass} defaultValue="">
+                            <option value="">—</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                    </Field>
+                    <Field label="FOMO?">
+                        <select name="fomo" className={selectClass} defaultValue="">
+                            <option value="">—</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                    </Field>
                     <Field label="Notes">
                         <textarea name="notes" rows={3} className={`${inputClass} font-sans`} />
                     </Field>
                 </SectionCard>
 
-                <SectionCard index={4} title="Screenshots">
+                <SectionCard index={5} title="Screenshots">
                     <Field label="Entry screenshot">
                         <input
                             type="file"
@@ -264,68 +368,13 @@ export default function NewTradeForm({ accounts, setups = [] }: { accounts: Acco
                         >
                             + Add another screenshot
                         </button>
+                        <p className="mt-2 text-xs text-ink-muted">
+                            Attach as many as you want — entry/exit plus any extra context charts. Blank rows are
+                            skipped automatically.
+                        </p>
                     </div>
                 </SectionCard>
             </div>
-
-            <details className="group mt-6 rounded-lg border border-border">
-                <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium text-ink-secondary hover:text-ink-primary">
-                    More details <span className="font-normal text-ink-muted">(optional: risk, discipline, emotions)</span>
-                </summary>
-                <div className="grid grid-cols-1 gap-4 border-t border-border p-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <Field label="Risk (USD)">
-                        <input type="number" name="riskUsd" step="0.01" className={inputClass} />
-                    </Field>
-                    <Field label="Reward (USD)">
-                        <input type="number" name="rewardUsd" step="0.01" className={inputClass} />
-                    </Field>
-                    <Field label="R:R achieved">
-                        <input type="number" name="rrAchieved" step="0.01" className={inputClass} />
-                    </Field>
-                    <Field label="A+ setup?">
-                        <select name="aPlusSetup" className={selectClass} defaultValue="">
-                            <option value="">—</option>
-                            <option value="Yes">Yes</option>
-                            <option value="No">No</option>
-                        </select>
-                    </Field>
-                    <Field label="HTF bias">
-                        <select name="htfBias" className={selectClass} defaultValue="">
-                            <option value="">—</option>
-                            <option value="Bullish">Bullish</option>
-                            <option value="Bearish">Bearish</option>
-                            <option value="Neutral">Neutral</option>
-                        </select>
-                    </Field>
-                    <Field label="Followed plan?">
-                        <select name="followedPlan" className={selectClass} defaultValue="">
-                            <option value="">—</option>
-                            <option value="Yes">Yes</option>
-                            <option value="No">No</option>
-                        </select>
-                    </Field>
-                    <Field label="Revenge trade?">
-                        <select name="revengeTrade" className={selectClass} defaultValue="">
-                            <option value="">—</option>
-                            <option value="Yes">Yes</option>
-                            <option value="No">No</option>
-                        </select>
-                    </Field>
-                    <Field label="FOMO?">
-                        <select name="fomo" className={selectClass} defaultValue="">
-                            <option value="">—</option>
-                            <option value="Yes">Yes</option>
-                            <option value="No">No</option>
-                        </select>
-                    </Field>
-                    <Field label="Emotions before">
-                        <input name="emotionsBefore" placeholder="e.g. Calm, Focused" className={inputClass} />
-                    </Field>
-                    <Field label="Emotions after">
-                        <input name="emotionsAfter" placeholder="e.g. Satisfied" className={inputClass} />
-                    </Field>
-                </div>
-            </details>
 
             <div className="mt-6 flex items-center gap-3 border-t border-border pt-6">
                 <SubmitButton />

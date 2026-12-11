@@ -63,8 +63,6 @@ export default function EditTradeForm({
     const hasMounted = useRef(false);
     const [accountId, setAccountId] = useState(trade.accountId);
     const market = accounts.find((a) => a.id === accountId)?.market ?? "futures";
-    const selectedAccount = accounts.find((a) => a.id === accountId);
-    const showIntradayLow = !!selectedAccount && selectedAccount.stage !== "live" && selectedAccount.drawdownType === "intraday";
     const isCfd = market === "cfd";
     const priceStep = isCfd ? "any" : "0.01";
 
@@ -112,8 +110,20 @@ export default function EditTradeForm({
                     <Field label="Instrument">
                         <input name="instrument" defaultValue={trade.instrument} className={inputClass} required />
                     </Field>
+                    <Field label="Instrument label">
+                        <input name="instrumentLabel" defaultValue={trade.instrumentLabel} className={inputClass} />
+                    </Field>
                     <Field label="Session">
                         <input name="session" defaultValue={trade.session} className={inputClass} />
+                    </Field>
+                    <Field label="Session time">
+                        <input name="sessionTime" defaultValue={trade.sessionTime} className={inputClass} />
+                    </Field>
+                    <Field label="Entry time">
+                        <input type="time" step="1" name="entryTime" defaultValue={trade.entryTime} className={inputClass} />
+                    </Field>
+                    <Field label="Exit time">
+                        <input type="time" step="1" name="exitTime" defaultValue={trade.exitTime} className={inputClass} />
                     </Field>
                 </SectionCard>
 
@@ -125,15 +135,7 @@ export default function EditTradeForm({
                         </select>
                     </Field>
                     <Field label={quantityName(market)}>
-                        <input
-                            type="number"
-                            name="contracts"
-                            step={isCfd ? "0.01" : "1"}
-                            min={isCfd ? "0.01" : "1"}
-                            defaultValue={trade.contracts}
-                            className={inputClass}
-                            required
-                        />
+                        <input type="number" name="contracts" step={isCfd ? "0.01" : "1"} min={isCfd ? "0.01" : "1"} defaultValue={trade.contracts} className={inputClass} required />
                     </Field>
                     <Field label="Entry price">
                         <input type="number" name="entryPrice" step={priceStep} defaultValue={trade.entryPrice} className={inputClass} required />
@@ -141,24 +143,37 @@ export default function EditTradeForm({
                     <Field label="Exit price">
                         <input type="number" name="exitPrice" step={priceStep} defaultValue={trade.exitPrice} className={inputClass} required />
                     </Field>
+                    <Field label="Risk (USD)">
+                        <input type="number" name="riskUsd" step="0.01" defaultValue={trade.riskUsd} className={inputClass} />
+                    </Field>
+                    <Field label="Risk (pts)">
+                        <input type="number" name="riskPts" step="0.01" defaultValue={trade.riskPts} className={inputClass} />
+                    </Field>
+                    <Field label="Reward (USD)">
+                        <input type="number" name="rewardUsd" step="0.01" defaultValue={trade.rewardUsd} className={inputClass} />
+                    </Field>
+                    <Field label="Reward (pts)">
+                        <input type="number" name="rewardPts" step="0.01" defaultValue={trade.rewardPts} className={inputClass} />
+                    </Field>
+                    <Field label="R:R achieved">
+                        <input type="number" name="rrAchieved" step="0.01" defaultValue={trade.rrAchieved} className={inputClass} />
+                    </Field>
                     <Field label="P&L (USD)">
                         <input type="number" name="pnl" step="0.01" defaultValue={trade.pnl} className={inputClass} required />
                     </Field>
-                    {showIntradayLow && (
-                        <Field label="Intraday low (USD)">
-                            <input
-                                type="number"
-                                name="intradayLow"
-                                step="0.01"
-                                defaultValue={trade.intradayLow ?? ""}
-                                placeholder="Only if worse than close"
-                                className={inputClass}
-                            />
-                        </Field>
-                    )}
+                    <Field label="Intraday low (USD)">
+                        <input
+                            type="number"
+                            name="intradayLow"
+                            step="0.01"
+                            defaultValue={trade.intradayLow ?? ""}
+                            placeholder="Only if worse than close"
+                            className={inputClass}
+                        />
+                    </Field>
                 </SectionCard>
 
-                <SectionCard index={3} title="Review">
+                <SectionCard index={3} title="Setup checklist">
                     <Field label="Setup name">
                         <input name="setup" list="setup-options" defaultValue={trade.setup ?? ""} className={inputClass} />
                         <datalist id="setup-options">
@@ -166,6 +181,38 @@ export default function EditTradeForm({
                                 <option key={s.id} value={s.name} />
                             ))}
                         </datalist>
+                    </Field>
+                    <Field label="A+ setup?">
+                        <select name="aPlusSetup" defaultValue={trade.aPlusSetup} className={selectClass}>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                    </Field>
+                    <Field label="Trend direction">
+                        <select name="trendDirection" defaultValue={trade.trendDirection} className={selectClass}>
+                            <option value="Uptrend">Uptrend</option>
+                            <option value="Downtrend">Downtrend</option>
+                            <option value="Range">Range</option>
+                        </select>
+                    </Field>
+                    <Field label="HTF bias">
+                        <select name="htfBias" defaultValue={trade.htfBias} className={selectClass}>
+                            <option value="Bullish">Bullish</option>
+                            <option value="Bearish">Bearish</option>
+                            <option value="Neutral">Neutral</option>
+                        </select>
+                    </Field>
+                    <Field label="Entry confirmation">
+                        <select name="entryConfirmation" defaultValue={trade.entryConfirmation} className={selectClass}>
+                            <option value="Valid">Valid</option>
+                            <option value="Invalid">Invalid</option>
+                        </select>
+                    </Field>
+                    <Field label="News nearby?">
+                        <select name="newsNearby" defaultValue={trade.newsNearby} className={selectClass}>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
                     </Field>
                     <Field label="Grade">
                         <select name="grade" defaultValue={trade.grade} className={selectClass}>
@@ -176,38 +223,17 @@ export default function EditTradeForm({
                             ))}
                         </select>
                     </Field>
-                    <Field label="Notes">
-                        <textarea name="notes" rows={3} defaultValue={trade.notes} className={inputClass} />
-                    </Field>
                 </SectionCard>
-            </div>
 
-            <details className="mt-6 rounded-lg border border-border">
-                <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium text-ink-secondary hover:text-ink-primary">
-                    More details <span className="font-normal text-ink-muted">(optional: risk, discipline, emotions)</span>
-                </summary>
-                <div className="grid grid-cols-1 gap-4 border-t border-border p-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <Field label="Risk (USD)">
-                        <input type="number" name="riskUsd" step="0.01" defaultValue={trade.riskUsd} className={inputClass} />
+                <SectionCard index={4} title="Psychology">
+                    <Field label="Confidence before (1–10)">
+                        <input type="number" name="confidenceBefore" min="1" max="10" defaultValue={trade.confidenceBefore} className={inputClass} />
                     </Field>
-                    <Field label="Reward (USD)">
-                        <input type="number" name="rewardUsd" step="0.01" defaultValue={trade.rewardUsd} className={inputClass} />
+                    <Field label="Emotions before">
+                        <input name="emotionsBefore" defaultValue={trade.emotionsBefore} className={inputClass} />
                     </Field>
-                    <Field label="R:R achieved">
-                        <input type="number" name="rrAchieved" step="0.01" defaultValue={trade.rrAchieved} className={inputClass} />
-                    </Field>
-                    <Field label="A+ setup?">
-                        <select name="aPlusSetup" defaultValue={trade.aPlusSetup} className={selectClass}>
-                            <option value="Yes">Yes</option>
-                            <option value="No">No</option>
-                        </select>
-                    </Field>
-                    <Field label="HTF bias">
-                        <select name="htfBias" defaultValue={trade.htfBias} className={selectClass}>
-                            <option value="Bullish">Bullish</option>
-                            <option value="Bearish">Bearish</option>
-                            <option value="Neutral">Neutral</option>
-                        </select>
+                    <Field label="Emotions after">
+                        <input name="emotionsAfter" defaultValue={trade.emotionsAfter} className={inputClass} />
                     </Field>
                     <Field label="Followed plan?">
                         <select name="followedPlan" defaultValue={trade.followedPlan} className={selectClass}>
@@ -227,18 +253,15 @@ export default function EditTradeForm({
                             <option value="No">No</option>
                         </select>
                     </Field>
-                    <Field label="Emotions before">
-                        <input name="emotionsBefore" defaultValue={trade.emotionsBefore} className={inputClass} />
+                    <Field label="Notes">
+                        <textarea name="notes" rows={3} defaultValue={trade.notes} className={inputClass} />
                     </Field>
-                    <Field label="Emotions after">
-                        <input name="emotionsAfter" defaultValue={trade.emotionsAfter} className={inputClass} />
-                    </Field>
-                </div>
-            </details>
+                </SectionCard>
+            </div>
 
             <div className="mt-6 border-t border-border pt-6">
                 <p className="mb-4 text-xs font-medium uppercase tracking-wide text-ink-muted">
-                    4. Screenshots
+                    5. Screenshots
                 </p>
                 <div className="flex flex-wrap gap-6">
                     <Field label="Replace entry screenshot">
