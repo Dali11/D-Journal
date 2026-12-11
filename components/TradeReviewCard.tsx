@@ -1,6 +1,6 @@
 import { Copy } from "lucide-react";
 import type { Account, Trade } from "@/lib/types";
-import { formatUsd, pnlColor } from "@/lib/format";
+import { formatUsd, pnlColor, quantityName } from "@/lib/format";
 
 function formatDateDisplay(iso: string) {
     const [y, m, d] = iso.split("-");
@@ -80,7 +80,7 @@ export default function TradeReviewCard({
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 <StatChip label="Entry" value={String(trade.entryPrice)} />
                 <StatChip label="Exit" value={String(trade.exitPrice)} />
-                <StatChip label="Contracts" value={String(trade.contracts)} />
+                <StatChip label={quantityName(account?.market)} value={String(trade.contracts)} />
                 <StatChip label="Risk" value={formatUsd(trade.riskUsd)} valueClass="text-loss" />
                 <StatChip label="Reward" value={formatUsd(trade.rewardUsd)} valueClass="text-profit" />
                 <StatChip

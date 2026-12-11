@@ -2,7 +2,7 @@
 
 import { Copy } from "lucide-react";
 import type { Account, Trade } from "@/lib/types";
-import { formatUsd, pnlColor } from "@/lib/format";
+import { formatUsd, pnlColor, quantityName } from "@/lib/format";
 
 function Field({
   label,
@@ -143,7 +143,7 @@ export default function TradeDetails({
               </div>
             </div>
           </Field>
-          <Field label="Contracts">
+          <Field label={quantityName(account?.market)}>
             <input className={inputClass} defaultValue={trade.contracts} readOnly />
           </Field>
           <Field label="Entry price">

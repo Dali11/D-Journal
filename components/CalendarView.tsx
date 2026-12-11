@@ -4,9 +4,9 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ClipboardList } from "lucide-react";
-import type { Trade } from "@/lib/types";
+import type { Account, Trade } from "@/lib/types";
 import type { CalendarCell, MonthSummary } from "@/lib/calendar";
-import { formatUsd, pnlColor } from "@/lib/format";
+import { formatQuantity, formatUsd, pnlColor } from "@/lib/format";
 
 const weekdayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -33,12 +33,14 @@ export default function CalendarView({
     summary,
     accountId,
     analysisDates,
+    accounts,
 }: {
     weeks: CalendarCell[][];
     tradesByDate: Record<string, Trade[]>;
     summary: MonthSummary;
     accountId: string | null;
     analysisDates: string[];
+    accounts: Account[];
 }) {
     const router = useRouter();
     const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -163,7 +165,7 @@ export default function CalendarView({
                                                 </span>
                                             </div>
                                             <p className="mt-0.5 text-xs text-ink-muted">
-                                                {t.contracts} contract{t.contracts === 1 ? "" : "s"} · Grade {t.grade}
+                                                {formatQuantity(t.contracts, accounts.find((a) => a.id === t.accountId)?.market)} · Grade {t.grade}
                                             </p>
                                         </div>
                                         <span className={`num text-sm font-medium ${pnlColor(t.pnl)}`}>

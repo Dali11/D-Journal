@@ -70,6 +70,7 @@ create table if not exists public.accounts (
   max_drawdown numeric not null default 0,
   drawdown_type text not null default 'eod' check (drawdown_type in ('eod','intraday')),
   stage text not null default 'eval' check (stage in ('eval','funded','live')),
+  market text not null default 'futures' check (market in ('futures','cfd')),
   status text not null default 'active' check (status in ('active','passed','failed')),
   locked boolean not null default false,
   locked_at timestamptz,
@@ -79,6 +80,8 @@ create table if not exists public.accounts (
 -- Existing databases: allow stage 'live' (broker live account).
 alter table public.accounts drop constraint if exists accounts_stage_check;
 alter table public.accounts add constraint accounts_stage_check check (stage in ('eval','funded','live'));
+-- Existing databases: market the account trades (futures contracts or CFD lots).
+alter table public.accounts add column if not exists market text not null default 'futures' check (market in ('futures','cfd'));
 
 -- ───────────── trades ─────────────
 create table if not exists public.trades (

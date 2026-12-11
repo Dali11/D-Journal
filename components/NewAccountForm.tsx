@@ -56,6 +56,7 @@ export default function NewAccountForm() {
     const [state, formAction] = useFormState(createAccount, initialState);
     const router = useRouter();
     const [kind, setKind] = useState<"prop" | "broker">("prop");
+    const [market, setMarket] = useState<"futures" | "cfd">("futures");
     const isProp = kind === "prop";
 
     return (
@@ -96,6 +97,42 @@ export default function NewAccountForm() {
                             </span>
                         </label>
                     </div>
+                </Field>
+
+                <Field label="Market">
+                    <div className="flex rounded-lg border border-border p-1 text-sm">
+                        <label className="flex-1">
+                            <input
+                                type="radio"
+                                name="market"
+                                value="futures"
+                                checked={market === "futures"}
+                                onChange={() => setMarket("futures")}
+                                className="peer sr-only"
+                            />
+                            <span className="block cursor-pointer rounded-md py-1.5 text-center text-ink-muted peer-checked:bg-accent/15 peer-checked:text-accent">
+                                Futures
+                            </span>
+                        </label>
+                        <label className="flex-1">
+                            <input
+                                type="radio"
+                                name="market"
+                                value="cfd"
+                                checked={market === "cfd"}
+                                onChange={() => setMarket("cfd")}
+                                className="peer sr-only"
+                            />
+                            <span className="block cursor-pointer rounded-md py-1.5 text-center text-ink-muted peer-checked:bg-accent/15 peer-checked:text-accent">
+                                CFD
+                            </span>
+                        </label>
+                    </div>
+                    <p className="mt-1.5 text-xs text-ink-muted">
+                        {market === "cfd"
+                            ? "Trades are logged in lots (forex, gold, indices, etc.)."
+                            : "Trades are logged in contracts (e.g. MNQ, ES, NQ)."}
+                    </p>
                 </Field>
 
                 <Field label="Account name" required>

@@ -36,6 +36,7 @@ export async function createAccount(
     const color = str(formData, "color") ?? "#0B1A8C";
     // Two kinds of account: a prop-firm account (eval or funded, with rules)
     // or a broker live account (no prop-firm rules).
+    const market = str(formData, "market") === "cfd" ? "cfd" : "futures";
     const isBroker = str(formData, "kind") === "broker";
     const stage = isBroker ? "live" : str(formData, "stage") === "funded" ? "funded" : "eval";
     const consistencyRule = isBroker ? 0 : num(formData, "consistencyRule") ?? 40;
@@ -51,10 +52,10 @@ export async function createAccount(
     try {
         const row = await queryOne<{ id: string }>(
             `insert into accounts
-                (user_id, name, balance, color, stage, consistency_rule, profit_target,
+                (user_id, name, balance, color, stage, market, consistency_rule, profit_target,
                  max_daily_loss, max_drawdown, drawdown_type)
-             values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
-            [user.id, name, balance, color, stage, consistencyRule, profitTarget, maxDailyLoss, maxDrawdown, drawdownType]
+             values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning id`,
+            [user.id, name, balance, color, stage, market, consistencyRule, profitTarget, maxDailyLoss, maxDrawdown, drawdownType]
         );
         accountId = row!.id;
     } catch (e) {

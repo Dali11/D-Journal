@@ -1,3 +1,5 @@
+import type { AccountMarket } from "./types";
+
 export function formatUsd(value: number, opts: { sign?: boolean } = {}): string {
   const abs = Math.abs(value);
   const formatted = abs.toLocaleString("en-US", {
@@ -32,3 +34,14 @@ export function formatConsistencyPct(pct: number, totalProfit: number): string {
   if (pct > 999) return "999%+";
   return `${Math.round(pct)}%`;
 } 
+
+/** Position-size name: futures trade contracts, CFDs trade lots. */
+export function quantityName(market?: AccountMarket): string {
+  return market === "cfd" ? "Lots" : "Contracts";
+}
+
+export function formatQuantity(qty: number, market?: AccountMarket): string {
+  const n = Number(qty);
+  if (market === "cfd") return `${n} lot${n === 1 ? "" : "s"}`;
+  return `${n} contract${n === 1 ? "" : "s"}`;
+}

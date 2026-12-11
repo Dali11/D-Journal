@@ -94,6 +94,7 @@ export default async function CalendarPage({
                         summary={summary}
                         accountId={isAll ? null : activeAccount!.id}
                         analysisDates={analysisDates}
+                        accounts={accounts}
                     />
                 </div>
             </main>
